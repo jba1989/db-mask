@@ -1,0 +1,29 @@
+[package]
+name = "db-mask-cli"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "db-mask"
+path = "src/main.rs"
+
+[dependencies]
+# 核心 crate
+db-mask-core = { path = "../core" }
+
+# CLI
+clap.workspace = true
+
+# 非同步
+tokio.workspace = true
+
+# 序列化
+serde.workspace = true
+serde_json.workspace = true
+
+# 錯誤處理
+anyhow.workspace = true
+
+# 日誌
+tracing.workspace = true
+tracing-subscriber.workspace = true

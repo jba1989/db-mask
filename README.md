@@ -1,0 +1,208 @@
+# DB-Mask 資料庫遮罩系統
+
+一個強大的資料庫遮罩工具，用於保護生產環境中的機敏資料，讓測試環境可以安全使用遮罩後的資料。
+
+## ✨ 特色
+
+- 🔒 **自動偵測機敏欄位** - 基於欄位名稱智能識別需要遮罩的資料
+- 🎭 **真實感假資料** - 產生符合台灣本地化的假資料（姓名、電話、地址等）
+- 🗄️ **多資料庫支援** - 支援 PostgreSQL、MySQL、MariaDB、SQLite
+- 🚀 **CI/CD 整合** - 產生 Bash 腳本供自動化流程使用
+- 🛡️ **安全模式** - 就地覆寫前需要確認，避免誤操作
+
+## 📦 安裝
+
+### 從原始碼編譯
+
+```bash
+cd backend
+cargo build --release
+```
+
+編譯完成後，執行檔位於 `target/release/db-mask`
+
+## 🚀 快速開始
+
+### 1. 掃描資料庫
+
+```bash
+db-mask scan \
+  --source "postgresql://user:pass@localhost:5432/mydb" \
+  --output schema.json
+```
+
+### 2. 偵測機敏欄位
+
+```bash
+db-mask detect \
+  --source "postgresql://user:pass@localhost:5432/mydb" \
+  --output sensitive-fields.json
+```
+
+### 3. 建立遮罩設定
+
+編輯 `config/masking-config.json`：
+
+```json
+{
+  "rules": [
+    {
+      "table_name": "users",
+      "column_name": "name",
+      "mask_type": "chinese_name",
+      "enabled": true
+    },
+    {
+      "table_name": "users",
+      "column_name": "email",
+      "mask_type": "email",
+      "enabled": true
+    }
+  ]
+}
+```
+
+### 4. 執行遮罩
+
+#### 模式 1：複製到測試資料庫（推薦）
+
+```bash
+db-mask mask \
+  --source "postgresql://user:pass@prod:5432/app" \
+  --target "postgresql://user:pass@test:5432/app" \
+  --config config/masking-config.json
+```
+
+#### 模式 2：就地覆寫（危險！）
+
+```bash
+db-mask mask \
+  --source "postgresql://user:pass@localhost:5432/app" \
+  --in-place \
+  --config config/masking-config.json
+```
+
+#### 模式 3：匯出 SQL 檔案
+
+```bash
+db-mask dump \
+  --source "postgresql://user:pass@localhost:5432/app" \
+  --config config/masking-config.json \
+  --output masked-data.sql
+```
+
+## 🎭 支援的遮罩類型
+
+| 遮罩類型 | 說明 | 範例輸出 |
+|----------|------|----------|
+| `chinese_name` | 中文姓名 | 王小明、陳美玲 |
+| `english_name` | 英文姓名 | John Smith |
+| `tw_phone` | 台灣手機號碼 | 0912-345-678 |
+| `tw_address` | 台灣地址 | 台北市信義區忠孝東路100號 |
+| `email` | 電子郵件 | user123@gmail.com |
+| `tw_id` | 台灣身分證字號 | A123456789 |
+| `credit_card` | 信用卡號（含 Luhn 驗證） | 4111-1111-1111-1111 |
+| `date` | 日期範圍 | 1985-06-15 |
+| `hash` | SHA256 雜湊 | a1b2c3d4... |
+| `null` | 清空為 NULL | - |
+
+## 📋 CI/CD 整合
+
+建立 `.gitlab-ci.yml` 或 Jenkins pipeline：
+
+```yaml
+mask_database:
+  stage: prepare
+  script:
+    - ./scripts/mask-prod-to-test.sh
+  only:
+    - schedules
+```
+
+範例腳本 `scripts/mask-prod-to-test.sh`：
+
+```bash
+#!/bin/bash
+set -e
+
+./db-mask mask \
+  --source "$PROD_DB_URL" \
+  --target "$TEST_DB_URL" \
+  --config config/masking-config.json \
+  --verbose
+
+echo "✓ 測試資料庫已更新遮罩資料"
+```
+
+## 🔧 進階設定
+
+### 自訂日期範圍
+
+```json
+{
+  "table_name": "users",
+  "column_name": "birthday",
+  "mask_type": {
+    "date": {
+      "start_year": 1950,
+      "end_year": 2000
+    }
+  },
+  "enabled": true
+}
+```
+
+## 🛠️ 開發
+
+### 執行測試
+
+```bash
+cd backend
+cargo test
+```
+
+### 查看詳細輸出
+
+```bash
+db-mask mask --verbose --source "..." --target "..." --config config.json
+```
+
+## ⚠️ 注意事項
+
+1. **備份** - 執行遮罩前務必備份原始資料
+2. **權限** - 確保資料庫使用者有足夠的讀寫權限
+3. **效能** - 大型資料庫遮罩可能耗時，建議在離峰時段執行
+4. **測試** - 先在小範圍測試遮罩規則是否正確
+
+## 📚 架構
+
+```
+db-mask/
+├── backend/
+│   ├── crates/
+│   │   ├── core/          # 核心邏輯（遮罩引擎、偵測器）
+│   │   ├── cli/           # CLI 工具
+│   │   └── server/        # API 服務（待實作）
+│   └── Cargo.toml
+├── frontend/              # Vue3 前端（待實作）
+├── config/                # 設定檔範例
+└── scripts/               # Bash 腳本範例
+```
+
+## 📄 授權
+
+MIT License
+
+## 🤝 貢獻
+
+歡迎提交 Issue 和 Pull Request！
+
+---
+
+**專案狀態**: 🚧 Phase 1 完成（核心引擎 + CLI）
+
+**下一步計畫**:
+- [ ] API 服務 (Rust + axum)
+- [ ] Vue3 前端介面
+- [ ] Docker 容器化
+- [ ] MySQL/SQLite 完整支援測試

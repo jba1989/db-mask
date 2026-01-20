@@ -1,0 +1,36 @@
+# Rust
+target/
+Cargo.lock
+**/*.rs.bk
+*.pdb
+
+# Node.js / Vue
+node_modules/
+dist/
+.DS_Store
+*.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# 環境變數
+.env
+.env.local
+
+# 日誌
+*.log
+
+# 資料庫
+*.db
+*.sqlite
+*.sqlite3
+
+# 設定檔（含密碼）
+config/*-config.json
+!config/example-config.json
+
+# 產出的腳本
+scripts/generated-*.sh
