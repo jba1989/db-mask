@@ -199,10 +199,87 @@ MIT License
 
 ---
 
-**專案狀態**: 🚧 Phase 1 完成（核心引擎 + CLI）
+## 🌐 API 服務
+
+### 啟動 API 服務
+
+```bash
+cd backend
+cargo build --release -p db-mask-server
+./target/release/db-mask-server
+```
+
+服務會在 `http://0.0.0.0:3000` 啟動。
+
+### API 端點
+
+#### 1. `GET /health` - 健康檢查
+
+```bash
+curl http://localhost:3000/health
+```
+
+**回應**:
+```json
+{"status": "healthy", "version": "0.1.0"}
+```
+
+#### 2. `GET /api/mask-types` - 取得遮罩類型
+
+```bash
+curl http://localhost:3000/api/mask-types
+```
+
+**回應**: 回傳 10 種遮罩類型列表
+
+#### 3. `POST /api/scan` - 掃描資料庫
+
+```bash
+curl -X POST http://localhost:3000/api/scan \
+  -H "Content-Type: application/json" \
+  -d '{"connection_string": "postgresql://user:pass@localhost:5432/dbname"}'
+```
+
+**回應**: 回傳資料庫中所有資料表和欄位資訊
+
+#### 4. `POST /api/detect` - 偵測機敏欄位
+
+```bash
+curl -X POST http://localhost:3000/api/detect \
+  -H "Content-Type: application/json" \
+  -d '{"connection_string": "postgresql://user:pass@localhost:5432/dbname"}'
+```
+
+**回應**: 回傳建議遮罩的敏感欄位列表
+
+#### 5. `POST /api/mask` - 執行遮罩
+
+```bash
+curl -X POST http://localhost:3000/api/mask \
+  -H "Content-Type: application/json" \
+  -d '{
+    "source": "postgresql://user:pass@prod:5432/db",
+    "target": "postgresql://user:pass@test:5432/db",
+    "rules": [
+      {
+        "table_name": "users",
+        "column_name": "name",
+        "mask_type": "chinese_name",
+        "enabled": true
+      }
+    ]
+  }'
+```
+
+**回應**: 回傳執行結果和處理的資料列數
+
+---
+
+**專案狀態**: 🎉 Phase 2 完成（核心引擎 + CLI + API 服務）
 
 **下一步計畫**:
-- [ ] API 服務 (Rust + axum)
+- [x] API 服務 (Rust + axum)
 - [ ] Vue3 前端介面
 - [ ] Docker 容器化
 - [ ] MySQL/SQLite 完整支援測試
+

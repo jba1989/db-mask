@@ -1,6 +1,35 @@
 [package]
 name = "db-mask-server"
-version = "0.1.0"
-edition = "2024"
+version.workspace = true
+edition = "2021"
+
+[[bin]]
+name = "db-mask-server"
+path = "src/main.rs"
 
 [dependencies]
+# 內部依賴
+db-mask-core = { path = "../core" }
+
+# Web 框架
+axum.workspace = true
+tower.workspace = true
+tower-http.workspace = true
+
+# 非同步
+tokio.workspace = true
+
+# 序列化
+serde.workspace = true
+serde_json.workspace = true
+
+# 錯誤處理
+anyhow.workspace = true
+thiserror.workspace = true
+
+# 日誌
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+# URL 解析
+url = "2"
