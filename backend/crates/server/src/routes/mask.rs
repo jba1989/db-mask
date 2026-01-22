@@ -7,14 +7,32 @@ use crate::models::{MaskRequest, MaskResponse};
 use crate::routes::scan::parse_connection_string;
 
 pub async fn mask(Json(payload): Json<MaskRequest>) -> ApiResult<Json<MaskResponse>> {
-    // 驗證請求
-    if payload.target.is_none() && !payload.in_place.unwrap_or(false) {
+    let start = Instant::now();
+
+    // 決定目標資料庫
+    let target_conn_str = if let Some(target) = &payload.target {
+        // 空字串視為未設置
+        if target.is_empty() {
+            if payload.in_place.unwrap_or(false) {
+                payload.source.clone()
+            } else {
+                return Err(ApiError::InvalidRequest(
+                    "必須指定 target 或設定 in_place=true".to_string(),
+                ));
+            }
+        } else {
+            // 如果有指定 target，則連線到 target 資料庫進行操作
+            // 假設 target 資料庫已經是 source 的複製
+            target.clone()
+        }
+    } else if payload.in_place.unwrap_or(false) {
+        // 如果指定 in_place，則直接修改 source
+        payload.source.clone()
+    } else {
         return Err(ApiError::InvalidRequest(
             "必須指定 target 或設定 in_place=true".to_string(),
         ));
-    }
-
-    let start = Instant::now();
+    };
 
     // 建立遮罩設定
     let config = MaskingConfig {
@@ -34,15 +52,14 @@ pub async fn mask(Json(payload): Json<MaskRequest>) -> ApiResult<Json<MaskRespon
             .collect::<Result<Vec<_>, ApiError>>()?,
     };
 
-    // 連接源資料庫
-    let source_config = parse_connection_string(&payload.source)?;
-    let source_connector = DatabaseConnector::connect(&source_config)
+    // 連接資料庫
+    let db_config = parse_connection_string(&target_conn_str)?;
+    let connector = DatabaseConnector::connect(&db_config)
         .await
-        .map_err(|e| ApiError::DatabaseConnection(format!("源資料庫: {}", e)))?;
+        .map_err(|e| ApiError::DatabaseConnection(format!("目標資料庫: {}", e)))?;
 
-    // 簡化版：目前只實作回傳成功訊息
-    // 實際的遮罩邏輯需要在 core crate 中實作
-    let rows_processed = process_masking(source_connector, &config).await?;
+    // 實際執行遮罩
+    let rows_processed = process_masking(connector, &config).await?;
 
     let duration = start.elapsed();
 
@@ -78,16 +95,52 @@ fn parse_mask_type(mask_type_str: &str) -> ApiResult<db_mask_core::masker::MaskT
     }
 }
 
-// 處理遮罩（簡化版）
+// 處理遮罩
 async fn process_masking(
-    _connector: DatabaseConnector,
+    connector: DatabaseConnector,
     config: &MaskingConfig,
 ) -> ApiResult<usize> {
-    // 目前回傳假資料
-    // 實際實作需要：
-    // 1. 讀取源資料庫的資料
-    // 2. 根據 config 規則遮罩
-    // 3. 寫入目標資料庫或原地覆寫
-    let rows = config.enabled_rules().len() * 100; // 假資料
-    Ok(rows)
+    use db_mask_core::masker::Masker;
+
+    let enabled_rules = config.enabled_rules();
+    tracing::info!("開始處理遮罩，共 {} 條啟用規則", enabled_rules.len());
+
+    let mut total_rows = 0;
+
+    for rule in enabled_rules {
+        tracing::info!("處理規則: table={}, column={}, mask_type={:?}",
+            rule.table_name, rule.column_name, rule.mask_type);
+        // 1. 取得主鍵
+        let pk_col = match connector.get_primary_key(&rule.table_name).await {
+            Ok(pk) => pk,
+            Err(e) => {
+                tracing::warn!("跳過資料表 {}: {}", rule.table_name, e);
+                continue;
+            }
+        };
+
+        // 2. 讀取資料
+        let rows = connector
+            .fetch_column_values(&rule.table_name, &pk_col, &rule.column_name)
+            .await
+            .map_err(|e| ApiError::DatabaseOperation(e.to_string()))?;
+
+        tracing::info!("從 {}.{} 讀取到 {} 筆資料", rule.table_name, rule.column_name, rows.len());
+
+        // 3. 處理每一行
+        for (id, original_val) in rows {
+            let masked_val = Masker::mask_value(&original_val, &rule.mask_type);
+
+            // 4. 更新資料庫
+            connector
+                .update_column_value(&rule.table_name, &pk_col, &id, &rule.column_name, &masked_val)
+                .await
+                .map_err(|e| ApiError::DatabaseOperation(e.to_string()))?;
+
+            total_rows += 1;
+        }
+    }
+
+    tracing::info!("遮罩處理完成，總計處理 {} 筆資料", total_rows);
+    Ok(total_rows)
 }

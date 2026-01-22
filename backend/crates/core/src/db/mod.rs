@@ -1,6 +1,6 @@
 use sqlx::{Row, PgPool, MySqlPool, SqlitePool};
 use serde::{Deserialize, Serialize};
-use anyhow::{Result, Context}; 
+use anyhow::{Result, Context};
 
 /// 資料庫類型
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -242,6 +242,160 @@ impl DatabaseConnector {
         }
 
         Ok(all_columns)
+    }
+
+    /// 取得資料表的主鍵欄位名稱
+    pub async fn get_primary_key(&self, table_name: &str) -> Result<String> {
+        match self.db_type {
+            DatabaseType::PostgreSQL => {
+                let query = "
+                    SELECT a.attname
+                    FROM   pg_index i
+                    JOIN   pg_attribute a ON a.attrelid = i.indrelid
+                                         AND a.attnum = ANY(i.indkey)
+                    WHERE  i.indrelid = $1::regclass
+                    AND    i.indisprimary
+                ";
+                if let DbPool::Postgres(pool) = &self.pool {
+                    let row = sqlx::query(query)
+                        .bind(table_name)
+                        .fetch_optional(pool)
+                        .await?;
+                    if let Some(row) = row {
+                        return Ok(row.try_get(0)?);
+                    }
+                }
+            }
+            DatabaseType::MySQL | DatabaseType::MariaDB => {
+                let query = "
+                    SELECT COLUMN_NAME
+                    FROM information_schema.COLUMNS
+                    WHERE TABLE_SCHEMA = DATABASE()
+                    AND TABLE_NAME = ?
+                    AND COLUMN_KEY = 'PRI'
+                ";
+                if let DbPool::MySql(pool) = &self.pool {
+                    let row = sqlx::query(query)
+                        .bind(table_name)
+                        .fetch_optional(pool)
+                        .await?;
+                    if let Some(row) = row {
+                        return Ok(row.try_get(0)?);
+                    }
+                }
+            }
+            DatabaseType::SQLite => {
+                // SQLite PRAGMA table_info returns pk > 0 for primary keys
+                let query = format!("PRAGMA table_info({})", table_name);
+                if let DbPool::Sqlite(pool) = &self.pool {
+                    let rows = sqlx::query(&query).fetch_all(pool).await?;
+                    for row in rows {
+                        let pk: i32 = row.try_get("pk")?;
+                        if pk > 0 {
+                            return Ok(row.try_get("name")?);
+                        }
+                    }
+                }
+            }
+        }
+        Err(anyhow::anyhow!("找不到資料表 {} 的主鍵", table_name))
+    }
+
+    /// 讀取資料表的主鍵和指定欄位值
+    pub async fn fetch_column_values(
+        &self,
+        table_name: &str,
+        pk_col: &str,
+        col_name: &str,
+    ) -> Result<Vec<(String, String)>> {
+        let query = format!("SELECT {}, {} FROM {}", pk_col, col_name, table_name);
+
+        match &self.pool {
+            DbPool::Postgres(pool) => {
+                let rows = sqlx::query(&query).fetch_all(pool).await?;
+                let mut results = Vec::new();
+                for row in rows {
+                    let id: String = row.try_get::<String, _>(0)
+                        .or_else(|_| row.try_get::<i64, _>(0).map(|i| i.to_string()))
+                        .or_else(|_| row.try_get::<i32, _>(0).map(|i| i.to_string()))?;
+                    let val: String = row.try_get::<String, _>(1).unwrap_or_default();
+                    results.push((id, val));
+                }
+                Ok(results)
+            }
+            DbPool::MySql(pool) => {
+                 let rows = sqlx::query(&query).fetch_all(pool).await?;
+                let mut results = Vec::new();
+                for row in rows {
+                    let id: String = row.try_get::<String, _>(0)
+                        .or_else(|_| row.try_get::<i64, _>(0).map(|i| i.to_string()))
+                        .or_else(|_| row.try_get::<i32, _>(0).map(|i| i.to_string()))?;
+                    let val: String = row.try_get::<String, _>(1).unwrap_or_default();
+                    results.push((id, val));
+                }
+                Ok(results)
+            }
+            DbPool::Sqlite(pool) => {
+                 let rows = sqlx::query(&query).fetch_all(pool).await?;
+                let mut results = Vec::new();
+                for row in rows {
+                    let id: String = row.try_get::<String, _>(0)
+                        .or_else(|_| row.try_get::<i64, _>(0).map(|i| i.to_string()))
+                        .or_else(|_| row.try_get::<i32, _>(0).map(|i| i.to_string()))?;
+                    let val: String = row.try_get::<String, _>(1).unwrap_or_default();
+                    results.push((id, val));
+                }
+                Ok(results)
+            }
+        }
+    }
+
+    /// 更新單一欄位值
+    pub async fn update_column_value(
+        &self,
+        table_name: &str,
+        pk_col: &str,
+        pk_val: &str,
+        col_name: &str,
+        new_val: &str,
+    ) -> Result<()> {
+        match &self.pool {
+            DbPool::Postgres(pool) => {
+                // Postgres 需要明確轉型，或者我們先假設都是 String
+                 let query = format!(
+                    "UPDATE {} SET {} = $1 WHERE {}::text = $2",
+                    table_name, col_name, pk_col
+                );
+                sqlx::query(&query)
+                    .bind(new_val)
+                    .bind(pk_val)
+                    .execute(pool)
+                    .await?;
+            }
+            DbPool::MySql(pool) => {
+                 let query = format!(
+                    "UPDATE {} SET {} = ? WHERE {} = ?",
+                    table_name, col_name, pk_col
+                );
+                sqlx::query(&query)
+                    .bind(new_val)
+                    .bind(pk_val)
+                    .execute(pool)
+                    .await?;
+            }
+            DbPool::Sqlite(pool) => {
+                 let query = format!(
+                    "UPDATE {} SET {} = ? WHERE {} = ?",
+                    table_name, col_name, pk_col
+                );
+                sqlx::query(&query)
+                    .bind(new_val)
+                    .bind(pk_val)
+                    .execute(pool)
+                    .await?;
+            }
+        }
+        Ok(())
     }
 }
 
