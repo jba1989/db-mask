@@ -15,6 +15,12 @@ pub enum ApiError {
     #[error("無效的請求: {0}")]
     InvalidRequest(String),
 
+    #[error("找不到資源: {0}")]
+    NotFound(String),
+
+    #[error("內部錯誤: {0}")]
+    InternalError(String),
+
     #[error("內部錯誤: {0}")]
     Internal(String),
 }
@@ -25,6 +31,8 @@ impl IntoResponse for ApiError {
             ApiError::DatabaseConnection(msg) => (StatusCode::BAD_REQUEST, msg),
             ApiError::DatabaseOperation(msg) => (StatusCode::INTERNAL_SERVER_ERROR, msg),
             ApiError::InvalidRequest(msg) => (StatusCode::BAD_REQUEST, msg),
+            ApiError::NotFound(msg) => (StatusCode::NOT_FOUND, msg),
+            ApiError::InternalError(msg) => (StatusCode::INTERNAL_SERVER_ERROR, msg),
             ApiError::Internal(msg) => (StatusCode::INTERNAL_SERVER_ERROR, msg),
         };
 

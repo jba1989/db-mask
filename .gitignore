@@ -34,3 +34,6 @@ config/*-config.json
 
 # 產出的腳本
 scripts/generated-*.sh
+
+# Agent
+.agent/

@@ -64,3 +64,30 @@ export interface ColumnWithMask {
   maskType: string | null;    // 選擇的遮罩類型
   isAutoDetected: boolean;    // 是否由自動偵測建議
 }
+
+// 預設腳本
+export interface ScriptPreset {
+  id: string;
+  system_name: string;
+  scenario_name: string;
+  source_connection: string;
+  target_connection?: string;
+  in_place: boolean;
+  rules: MaskRule[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PresetRequest {
+  id?: string;
+  system_name: string;
+  scenario_name: string;
+  source_connection: string;
+  target_connection?: string;
+  in_place: boolean;
+  rules: MaskRule[];
+}
+
+export interface PresetListResponse {
+  presets: ScriptPreset[];
+}

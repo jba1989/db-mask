@@ -134,7 +134,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, onBeforeUnmount } from 'vue';
 import { useRouter } from 'vue-router';
 import { message } from 'ant-design-vue';
 import { PlayCircleOutlined } from '@ant-design/icons-vue';
@@ -158,10 +158,16 @@ const ruleColumns = [
   { title: '啟用', key: 'enabled', width: 80 },
 ];
 
-// 從本地載入規則
+// 從 sessionStorage 載入規則（讀取後立即清除連線字串）
 onMounted(() => {
-  const savedRules = localStorage.getItem('maskingRules');
-  const savedSource = localStorage.getItem('sourceConnection');
+  // 優先從 sessionStorage 讀取（更安全）
+  let savedRules = sessionStorage.getItem('maskingRules');
+  let savedSource = sessionStorage.getItem('sourceConnection');
+
+  // 向下相容：如果 sessionStorage 沒有，從 localStorage 讀取
+  if (!savedRules) {
+    savedRules = localStorage.getItem('maskingRules');
+  }
 
   if (savedRules) {
     rules.value = JSON.parse(savedRules);
@@ -169,6 +175,8 @@ onMounted(() => {
 
   if (savedSource) {
     sourceConnection.value = savedSource;
+    // 立即清除連線字串（安全考量）
+    sessionStorage.removeItem('sourceConnection');
   }
 
   if (rules.value.length === 0) {
@@ -227,6 +235,14 @@ const handleExecute = async () => {
 
 // 重置
 const handleReset = () => {
+  // 清除所有暫存資料
+  sessionStorage.removeItem('maskingRules');
+  sessionStorage.removeItem('sourceConnection');
   router.push('/');
 };
+
+// 頁面卸載時清除敏感資料
+onBeforeUnmount(() => {
+  sessionStorage.removeItem('sourceConnection');
+});
 </script>

@@ -94,3 +94,36 @@ pub struct HealthResponse {
     pub status: String,
     pub version: String,
 }
+
+/// 預設腳本請求
+#[derive(Debug, Deserialize)]
+pub struct PresetRequest {
+    pub id: Option<String>,
+    pub system_name: String,
+    pub scenario_name: String,
+    pub source_connection: String,
+    pub target_connection: Option<String>,
+    #[serde(default)]
+    pub in_place: bool,
+    pub rules: Vec<MaskRule>,
+}
+
+/// 預設腳本回應
+#[derive(Debug, Serialize)]
+pub struct PresetResponse {
+    pub id: String,
+    pub system_name: String,
+    pub scenario_name: String,
+    pub source_connection: String,
+    pub target_connection: Option<String>,
+    pub in_place: bool,
+    pub rules: Vec<MaskRule>,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+/// 預設腳本列表回應
+#[derive(Debug, Serialize)]
+pub struct PresetListResponse {
+    pub presets: Vec<PresetResponse>,
+}

@@ -3,7 +3,7 @@ mod models;
 mod routes;
 
 use axum::{
-    routing::{get, post},
+    routing::{get, post, put, delete},
     Router,
 };
 use tower_http::cors::CorsLayer;
@@ -23,8 +23,15 @@ async fn main() {
         .route("/api/detect", post(routes::detect::detect))
         .route("/api/mask", post(routes::mask::mask))
         .route("/api/mask-types", get(routes::mask_types::get_mask_types))
+        // 預設腳本 API
+        .route("/api/presets", get(routes::preset::list_presets))
+        .route("/api/presets", post(routes::preset::create_preset))
+        .route("/api/presets/:id", get(routes::preset::get_preset))
+        .route("/api/presets/:id", put(routes::preset::update_preset))
+        .route("/api/presets/:id", delete(routes::preset::delete_preset))
         // CORS 設定
         .layer(CorsLayer::permissive());
+
 
     let listener = tokio::net::TcpListener::bind("0.0.0.0:3000")
         .await

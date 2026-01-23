@@ -5,7 +5,10 @@ import type {
   ScanResult,
   DetectResult,
   MaskRequest,
-  MaskResult
+  MaskResult,
+  ScriptPreset,
+  PresetRequest,
+  PresetListResponse
 } from '@/types';
 
 export const api = {
@@ -41,5 +44,30 @@ export const api = {
   async executeMask(request: MaskRequest): Promise<MaskResult> {
     const response = await client.post<MaskResult>('/mask', request);
     return response.data;
+  },
+
+  // 預設腳本 API
+  async getPresets(): Promise<ScriptPreset[]> {
+    const response = await client.get<PresetListResponse>('/presets');
+    return response.data.presets;
+  },
+
+  async getPreset(id: string): Promise<ScriptPreset> {
+    const response = await client.get<ScriptPreset>(`/presets/${id}`);
+    return response.data;
+  },
+
+  async createPreset(preset: PresetRequest): Promise<ScriptPreset> {
+    const response = await client.post<ScriptPreset>('/presets', preset);
+    return response.data;
+  },
+
+  async updatePreset(id: string, preset: PresetRequest): Promise<ScriptPreset> {
+    const response = await client.put<ScriptPreset>(`/presets/${id}`, preset);
+    return response.data;
+  },
+
+  async deletePreset(id: string): Promise<void> {
+    await client.delete(`/presets/${id}`);
   },
 };

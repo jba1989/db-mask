@@ -10,6 +10,20 @@
           show-icon
         />
 
+        <!-- 預設腳本選擇 -->
+        <a-select
+          v-model:value="selectedPresetId"
+          placeholder="💾 選擇預設腳本..."
+          style="width: 100%; margin-bottom: 12px;"
+          allowClear
+          @change="handleLoadPreset"
+        >
+          <a-select-option value="">不使用預設</a-select-option>
+          <a-select-option v-for="preset in presets" :key="preset.id" :value="preset.id">
+            {{ preset.system_name }} - {{ preset.scenario_name }}
+          </a-select-option>
+        </a-select>
+
         <a-input-group compact>
           <a-input
             v-model:value="connectionString"
@@ -75,10 +89,21 @@
               {{ dt }}
             </a-select-option>
           </a-select>
+          <a-button @click="handleImportConfig">
+            <template #icon><UploadOutlined /></template>
+            匯入配置
+          </a-button>
           <a-button @click="handleExportConfig">
             <template #icon><DownloadOutlined /></template>
             匯出配置
           </a-button>
+          <input
+            ref="fileInput"
+            type="file"
+            accept=".json"
+            style="display: none;"
+            @change="handleFileImport"
+          />
         </a-space>
 
         <!-- 表格 -->
@@ -129,6 +154,10 @@
             <template #icon><SaveOutlined /></template>
             儲存配置
           </a-button>
+          <a-button @click="showSavePresetModal" type="dashed">
+            <template #icon><SaveOutlined /></template>
+            另存為預設腳本
+          </a-button>
         </a-space>
       </div>
     </a-card>
@@ -136,8 +165,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
-import { useRouter } from 'vue-router';
+import { ref, computed, watch, onBeforeUnmount } from 'vue';
+import { useRouter, onBeforeRouteLeave } from 'vue-router';
 import { message } from 'ant-design-vue';
 import {
   ScanOutlined,
@@ -146,9 +175,10 @@ import {
   PlayCircleOutlined,
   SaveOutlined,
   DownloadOutlined,
+  UploadOutlined,
 } from '@ant-design/icons-vue';
 import { api } from '@/api';
-import type { ColumnWithMask, MaskType, MaskRule } from '@/types';
+import type { ColumnWithMask, MaskType, MaskRule, ScriptPreset } from '@/types';
 
 const router = useRouter();
 
@@ -161,6 +191,9 @@ const maskTypes = ref<MaskType[]>([]);
 const selectedRowKeys = ref<string[]>([]);
 const searchText = ref('');
 const filterDataType = ref('');
+const presets = ref<ScriptPreset[]>([]);
+const selectedPresetId = ref<string>('');
+const fileInput = ref<HTMLInputElement | null>(null);
 
 // 表格列定義
 const tableColumns = [
@@ -242,6 +275,30 @@ const handleScan = async () => {
 
     columns.value = allColumns;
     message.success(`掃描完成，共 ${allColumns.length} 個欄位`);
+
+    // 檢查是否有待套用的規則
+    const pendingRules = localStorage.getItem('pendingMaskingRules');
+    if (pendingRules) {
+      try {
+        const rules = JSON.parse(pendingRules);
+        applyRulesToColumns(rules);
+        localStorage.removeItem('pendingMaskingRules');
+        message.info('已自動套用之前載入的配置');
+      } catch (error) {
+        console.error('套用待處理規則失敗:', error);
+      }
+    } else if (selectedPresetId.value) {
+      // 如果有選定的預設腳本，自動套用其規則
+      try {
+        const preset = presets.value.find(p => p.id === selectedPresetId.value);
+        if (preset) {
+          applyRulesToColumns(preset.rules);
+          message.info('已自動套用預設腳本的遮罩規則');
+        }
+      } catch (error) {
+        console.error('套用預設腳本規則失敗:', error);
+      }
+    }
   } catch (error) {
     message.error('掃描失敗，請檢查連線字串');
   } finally {
@@ -320,6 +377,65 @@ const onMaskTypeChange = (record: ColumnWithMask) => {
   record.isAutoDetected = false;
 };
 
+// 匯入配置
+const handleImportConfig = () => {
+  fileInput.value?.click();
+};
+
+// 處理檔案匯入
+const handleFileImport = async (event: Event) => {
+  const target = event.target as HTMLInputElement;
+  const file = target.files?.[0];
+  if (!file) return;
+
+  try {
+    const text = await file.text();
+    const config = JSON.parse(text);
+
+    if (!config.rules || !Array.isArray(config.rules)) {
+      message.error('配置檔格式錯誤：缺少 rules 陣列');
+      return;
+    }
+
+    // 如果還沒掃描，先載入規則到 localStorage
+    if (columns.value.length === 0) {
+      localStorage.setItem('pendingMaskingRules', JSON.stringify(config.rules));
+      message.success(`已載入配置（${config.rules.length} 條規則），請先掃描資料庫`);
+      return;
+    }
+
+    // 已掃描，直接套用規則
+    applyRulesToColumns(config.rules);
+    message.success(`已套用 ${config.rules.length} 條規則`);
+  } catch (error) {
+    message.error('讀取配置檔失敗：' + (error as Error).message);
+  } finally {
+    // 清空 input，允許重複選擇相同檔案
+    target.value = '';
+  }
+};
+
+// 套用規則到欄位
+const applyRulesToColumns = (rules: any[]) => {
+  let appliedCount = 0;
+
+  rules.forEach((rule) => {
+    const col = columns.value.find(
+      (c) => c.table === rule.table_name && c.column === rule.column_name
+    );
+    if (col) {
+      col.isSelected = rule.enabled !== false;
+      col.maskType = rule.mask_type;
+      col.isAutoDetected = false;
+      appliedCount++;
+    }
+  });
+
+  if (appliedCount < rules.length) {
+    message.warning(`已套用 ${appliedCount}/${rules.length} 條規則（部分欄位不存在）`);
+  }
+};
+
 // 匯出配置
 const handleExportConfig = () => {
   const rules = columns.value
@@ -373,13 +489,100 @@ const handleProceedToExecute = () => {
     return;
   }
 
-  // 將規則存到本地，供執行頁面使用
-  localStorage.setItem('maskingRules', JSON.stringify(rules));
-  localStorage.setItem('sourceConnection', connectionString.value);
+  // 將規則存到本地（使用 sessionStorage，關閉頁籤即清除），供執行頁面使用
+  sessionStorage.setItem('maskingRules', JSON.stringify(rules));
+  sessionStorage.setItem('sourceConnection', connectionString.value);
 
   router.push('/execute');
 };
 
+// 載入預設腳本列表
+const loadPresets = async () => {
+  try {
+    presets.value = await api.getPresets();
+  } catch (error) {
+    console.error('載入預設失敗:', error);
+  }
+};
+
+// 載入選中的預設
+const handleLoadPreset = async (presetId: string | undefined) => {
+  if (!presetId) return;
+
+  try {
+    const preset = await api.getPreset(presetId);
+    connectionString.value = preset.source_connection;
+    message.success(`已載入預設: ${preset.system_name} - ${preset.scenario_name}`);
+
+    // 如果已經掃描過，立即套用規則
+    if (columns.value.length > 0) {
+      applyRulesToColumns(preset.rules);
+      message.info('已套用預設的遮罩規則');
+    } else {
+      // 尚未掃描，將規則暫存到 localStorage，掃描後自動套用
+      localStorage.setItem('pendingMaskingRules', JSON.stringify(preset.rules));
+      message.info('預設已載入，掃描後將自動套用規則');
+    }
+  } catch (error) {
+    message.error('載入預設失敗');
+  }
+};
+
+
+// 顯示儲存預設對話框
+const showSavePresetModal = () => {
+  const systemName = prompt('請輸入系統名稱（例如：系統A）');
+  if (!systemName) return;
+
+  const scenarioName = prompt('請輸入情境名稱（例如：情境1）');
+  if (!scenarioName) return;
+
+  handleSaveAsPreset(systemName, scenarioName);
+};
+
+// 儲存為預設腳本
+const handleSaveAsPreset = async (systemName: string, scenarioName: string) => {
+  const rules = columns.value
+    .filter((c) => c.isSelected && c.maskType)
+    .map((c) => ({
+      table_name: c.table,
+      column_name: c.column,
+      mask_type: c.maskType!,
+      enabled: true,
+    }));
+
+  if (rules.length === 0) {
+    message.warning('請至少選擇一個欄位並設定遮罩類型');
+    return;
+  }
+
+  try {
+    await api.createPreset({
+      system_name: systemName,
+      scenario_name: scenarioName,
+      source_connection: connectionString.value,
+      in_place: false,
+      rules,
+    });
+    message.success('預設腳本已儲存');
+    loadPresets(); // 重新載入列表
+  } catch (error) {
+    message.error('儲存預設失敗');
+  }
+};
+
 // 初始化
 loadMaskTypes();
+loadPresets();
+
+// 清除敏感資料（頁面卸載時）
+onBeforeUnmount(() => {
+  // 不清除 pendingMaskingRules 和 maskingRules（這些不含密碼）
+});
+
+// 路由離開時清除連線字串
+onBeforeRouteLeave(() => {
+  // sourceConnection 已改用 sessionStorage，會自動清除
+  return true;
+});
 </script>
