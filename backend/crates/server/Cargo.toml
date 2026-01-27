@@ -18,6 +18,7 @@ tower-http.workspace = true
 
 # 非同步
 tokio.workspace = true
+futures.workspace = true
 
 # 序列化
 serde.workspace = true
