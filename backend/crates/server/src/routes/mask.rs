@@ -105,6 +105,13 @@ async fn process_masking(
     let enabled_rules = config.enabled_rules();
     tracing::info!("開始處理遮罩，共 {} 條啟用規則", enabled_rules.len());
 
+    // 從環境變數讀取批次大小
+    let batch_size = std::env::var("MASK_BATCH_SIZE")
+        .ok()
+        .and_then(|v| v.parse::<usize>().ok())
+        .unwrap_or(500);
+    tracing::info!("使用批次大小: {}", batch_size);
+
     let mut total_rows = 0;
 
     for rule in enabled_rules {
@@ -127,17 +134,24 @@ async fn process_masking(
 
         tracing::info!("從 {}.{} 讀取到 {} 筆資料", rule.table_name, rule.column_name, rows.len());
 
-        // 3. 處理每一行
-        for (id, original_val) in rows {
-            let masked_val = Masker::mask_value(&original_val, &rule.mask_type);
+        // 3. 批次處理資料
+        let updates: Vec<(String, String)> = rows
+            .iter()
+            .map(|(id, original_val)| {
+                let masked_val = Masker::mask_value(original_val, &rule.mask_type);
+                (id.clone(), masked_val)
+            })
+            .collect();
 
-            // 4. 更新資料庫
-            connector
-                .update_column_value(&rule.table_name, &pk_col, &id, &rule.column_name, &masked_val)
+        // 4. 分批更新資料庫
+        for chunk in updates.chunks(batch_size) {
+            let affected = connector
+                .batch_update_column_values(&rule.table_name, &pk_col, &rule.column_name, chunk)
                 .await
                 .map_err(|e| ApiError::DatabaseOperation(e.to_string()))?;
 
-            total_rows += 1;
+            total_rows += affected;
+            tracing::debug!("批次更新 {} 筆資料", affected);
         }
     }
 

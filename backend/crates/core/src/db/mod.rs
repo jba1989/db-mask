@@ -397,6 +397,73 @@ impl DatabaseConnector {
         }
         Ok(())
     }
+
+    /// 批次更新多個欄位值 (使用 CASE WHEN 語法)
+    pub async fn batch_update_column_values(
+        &self,
+        table_name: &str,
+        pk_col: &str,
+        col_name: &str,
+        updates: &[(String, String)],  // (pk_val, new_val)
+    ) -> Result<usize> {
+        if updates.is_empty() {
+            return Ok(0);
+        }
+
+        // 對於小批次直接逐筆更新
+        if updates.len() <= 5 {
+            for (pk, val) in updates {
+                self.update_column_value(table_name, pk_col, pk, col_name, val).await?;
+            }
+            return Ok(updates.len());
+        }
+
+        match &self.pool {
+            DbPool::Postgres(pool) => {
+                // 建構 CASE WHEN 語句
+                let mut case_parts = Vec::new();
+                let mut pk_values = Vec::new();
+                for (pk, val) in updates {
+                    case_parts.push(format!("WHEN {}::text = '{}' THEN '{}'", pk_col, pk.replace('\'', "''"), val.replace('\'', "''")));
+                    pk_values.push(format!("'{}'", pk.replace('\'', "''")));
+                }
+                let query = format!(
+                    "UPDATE {} SET {} = CASE {} ELSE {} END WHERE {}::text IN ({})",
+                    table_name, col_name, case_parts.join(" "), col_name, pk_col, pk_values.join(", ")
+                );
+                let result = sqlx::query(&query).execute(pool).await?;
+                Ok(result.rows_affected() as usize)
+            }
+            DbPool::MySql(pool) => {
+                let mut case_parts = Vec::new();
+                let mut pk_values = Vec::new();
+                for (pk, val) in updates {
+                    case_parts.push(format!("WHEN {} = '{}' THEN '{}'", pk_col, pk.replace('\'', "''"), val.replace('\'', "''")));
+                    pk_values.push(format!("'{}'", pk.replace('\'', "''")));
+                }
+                let query = format!(
+                    "UPDATE {} SET {} = CASE {} ELSE {} END WHERE {} IN ({})",
+                    table_name, col_name, case_parts.join(" "), col_name, pk_col, pk_values.join(", ")
+                );
+                let result = sqlx::query(&query).execute(pool).await?;
+                Ok(result.rows_affected() as usize)
+            }
+            DbPool::Sqlite(pool) => {
+                let mut case_parts = Vec::new();
+                let mut pk_values = Vec::new();
+                for (pk, val) in updates {
+                    case_parts.push(format!("WHEN {} = '{}' THEN '{}'", pk_col, pk.replace('\'', "''"), val.replace('\'', "''")));
+                    pk_values.push(format!("'{}'", pk.replace('\'', "''")));
+                }
+                let query = format!(
+                    "UPDATE {} SET {} = CASE {} ELSE {} END WHERE {} IN ({})",
+                    table_name, col_name, case_parts.join(" "), col_name, pk_col, pk_values.join(", ")
+                );
+                let result = sqlx::query(&query).execute(pool).await?;
+                Ok(result.rows_affected() as usize)
+            }
+        }
+    }
 }
 
 #[cfg(test)]
