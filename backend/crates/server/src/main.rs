@@ -11,6 +11,9 @@ use tracing_subscriber;
 
 #[tokio::main]
 async fn main() {
+    // 載入 .env 檔案（如果存在）
+    dotenvy::dotenv().ok();
+
     // 初始化日誌
     tracing_subscriber::fmt::init();
 

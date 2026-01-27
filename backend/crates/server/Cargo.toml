@@ -34,3 +34,6 @@ tracing-subscriber.workspace = true
 
 # URL 解析
 url = "2"
+
+# 環境變數
+dotenvy.workspace = true
