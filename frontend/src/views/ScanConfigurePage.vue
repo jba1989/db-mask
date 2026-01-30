@@ -73,11 +73,23 @@
               </a-menu>
             </template>
           </a-dropdown>
-          <a-input-search
+  <a-input-search
             v-model:value="searchText"
             placeholder="搜尋欄位名稱"
             style="width: 200px;"
           />
+          <a-select
+            v-model:value="filterTable"
+            mode="multiple"
+            placeholder="篩選資料表"
+            style="min-width: 200px; max-width: 400px;"
+            :max-tag-count="2"
+            allowClear
+          >
+            <a-select-option v-for="table in uniqueTables" :key="table" :value="table">
+              {{ table }}
+            </a-select-option>
+          </a-select>
           <a-select
             v-model:value="filterDataType"
             placeholder="篩選資料類型"
@@ -152,20 +164,42 @@
           </a-button>
           <a-button @click="handleSaveConfig">
             <template #icon><SaveOutlined /></template>
-            儲存配置
+            儲存為私人腳本
+          </a-button>
+          <a-button @click="handleLoadSavedConfig">
+            <template #icon><UploadOutlined /></template>
+            載入私人腳本
           </a-button>
           <a-button @click="showSavePresetModal" type="dashed">
             <template #icon><SaveOutlined /></template>
-            另存為預設腳本
+            儲存為共用腳本
           </a-button>
         </a-space>
       </div>
     </a-card>
+
+    <!-- 儲存共用腳本 Modal -->
+    <a-modal
+      v-model:open="savePresetModalVisible"
+      title="儲存為共用腳本"
+      @ok="handleSavePresetConfirm"
+      okText="儲存"
+      cancelText="取消"
+    >
+      <a-form layout="vertical">
+        <a-form-item label="系統名稱" required>
+          <a-input v-model:value="savePresetForm.systemName" placeholder="例如：系統A" />
+        </a-form-item>
+        <a-form-item label="情境名稱" required>
+          <a-input v-model:value="savePresetForm.scenarioName" placeholder="例如：情境1" />
+        </a-form-item>
+      </a-form>
+    </a-modal>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onBeforeUnmount } from 'vue';
+import { ref, computed, watch, onBeforeUnmount, reactive } from 'vue';
 import { useRouter, onBeforeRouteLeave } from 'vue-router';
 import { message } from 'ant-design-vue';
 import {
@@ -191,9 +225,17 @@ const maskTypes = ref<MaskType[]>([]);
 const selectedRowKeys = ref<string[]>([]);
 const searchText = ref('');
 const filterDataType = ref('');
+const filterTable = ref<string[]>([]); // 多選資料表
 const presets = ref<ScriptPreset[]>([]);
 const selectedPresetId = ref<string>('');
 const fileInput = ref<HTMLInputElement | null>(null);
+
+// 儲存預設相關狀態
+const savePresetModalVisible = ref(false);
+const savePresetForm = reactive({
+  systemName: '',
+  scenarioName: '',
+});
 
 // 表格列定義
 const tableColumns = [
@@ -210,12 +252,19 @@ const uniqueDataTypes = computed(() => {
   return Array.from(new Set(types));
 });
 
+// 計算屬性：唯一資料表
+const uniqueTables = computed(() => {
+  const tables = columns.value.map((c) => c.table);
+  return Array.from(new Set(tables));
+});
+
 // 計算屬性：過濾後的欄位
 const filteredColumns = computed(() => {
   return columns.value.filter((col) => {
     const matchSearch = searchText.value === '' || col.column.toLowerCase().includes(searchText.value.toLowerCase());
     const matchDataType = filterDataType.value === '' || col.dataType === filterDataType.value;
-    return matchSearch && matchDataType;
+    const matchTable = filterTable.value.length === 0 || filterTable.value.includes(col.table);
+    return matchSearch && matchDataType && matchTable;
   });
 });
 
@@ -293,10 +342,10 @@ const handleScan = async () => {
         const preset = presets.value.find(p => p.id === selectedPresetId.value);
         if (preset) {
           applyRulesToColumns(preset.rules);
-          message.info('已自動套用預設腳本的遮罩規則');
+          message.info('已自動套用共用腳本的遮罩規則');
         }
       } catch (error) {
-        console.error('套用預設腳本規則失敗:', error);
+        console.error('套用共用腳本規則失敗:', error);
       }
     }
   } catch (error) {
@@ -470,7 +519,29 @@ const handleSaveConfig = () => {
     }));
 
   localStorage.setItem('maskingRules', JSON.stringify(rules));
-  message.success('配置已儲存到本地');
+  message.success('私人腳本已儲存');
+};
+
+// 載入暫存配置
+const handleLoadSavedConfig = () => {
+  const savedRules = localStorage.getItem('maskingRules');
+  if (!savedRules) {
+    message.info('沒有找到私人腳本');
+    return;
+  }
+
+  try {
+    const rules = JSON.parse(savedRules);
+    if (!Array.isArray(rules)) {
+      message.error('私人腳本格式錯誤');
+      return;
+    }
+
+    applyRulesToColumns(rules);
+    message.success(`已載入 ${rules.length} 條私人腳本規則`);
+  } catch (error) {
+    message.error('載入私人腳本失敗');
+  }
 };
 
 // 前往執行頁面
@@ -501,7 +572,7 @@ const loadPresets = async () => {
   try {
     presets.value = await api.getPresets();
   } catch (error) {
-    console.error('載入預設失敗:', error);
+    console.error('載入共用腳本失敗:', error);
   }
 };
 
@@ -512,32 +583,39 @@ const handleLoadPreset = async (presetId: string | undefined) => {
   try {
     const preset = await api.getPreset(presetId);
     connectionString.value = preset.source_connection;
-    message.success(`已載入預設: ${preset.system_name} - ${preset.scenario_name}`);
+    message.success(`已載入共用腳本: ${preset.system_name} - ${preset.scenario_name}`);
 
     // 如果已經掃描過，立即套用規則
     if (columns.value.length > 0) {
       applyRulesToColumns(preset.rules);
-      message.info('已套用預設的遮罩規則');
+      message.info('已套用共用腳本的遮罩規則');
     } else {
       // 尚未掃描，將規則暫存到 localStorage，掃描後自動套用
       localStorage.setItem('pendingMaskingRules', JSON.stringify(preset.rules));
-      message.info('預設已載入，掃描後將自動套用規則');
+      message.info('共用腳本已載入，掃描後將自動套用規則');
     }
   } catch (error) {
-    message.error('載入預設失敗');
+    message.error('載入共用腳本失敗');
   }
 };
 
 
 // 顯示儲存預設對話框
 const showSavePresetModal = () => {
-  const systemName = prompt('請輸入系統名稱（例如：系統A）');
-  if (!systemName) return;
+  savePresetModalVisible.value = true;
+  savePresetForm.systemName = '';
+  savePresetForm.scenarioName = '';
+};
 
-  const scenarioName = prompt('請輸入情境名稱（例如：情境1）');
-  if (!scenarioName) return;
+// 確認儲存預設
+const handleSavePresetConfirm = () => {
+  if (!savePresetForm.systemName || !savePresetForm.scenarioName) {
+    message.warning('請輸入系統名稱與情境名稱');
+    return;
+  }
 
-  handleSaveAsPreset(systemName, scenarioName);
+  handleSaveAsPreset(savePresetForm.systemName, savePresetForm.scenarioName);
+  savePresetModalVisible.value = false;
 };
 
 // 儲存為預設腳本
@@ -564,10 +642,10 @@ const handleSaveAsPreset = async (systemName: string, scenarioName: string) => {
       in_place: false,
       rules,
     });
-    message.success('預設腳本已儲存');
+    message.success('共用腳本已儲存');
     loadPresets(); // 重新載入列表
   } catch (error) {
-    message.error('儲存預設失敗');
+    message.error('儲存共用腳本失敗');
   }
 };
 

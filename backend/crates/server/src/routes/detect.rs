@@ -24,11 +24,11 @@ pub async fn detect(Json(payload): Json<DetectRequest>) -> ApiResult<Json<Detect
     for col_info in all_columns {
         let result = detector.detect(&col_info.table_name, &col_info.column_name, &col_info.data_type);
 
-        if result.suggested_mask.is_some() {
+        if let Some(mask_type) = result.suggested_mask {
             sensitive_fields.push(SensitiveField {
                 table: result.table_name,
                 column: result.column_name,
-                suggested_mask_type: format!("{:?}", result.suggested_mask.unwrap()),
+                suggested_mask_type: mask_type,
                 confidence: result.confidence,
             });
         }

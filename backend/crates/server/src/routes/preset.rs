@@ -173,41 +173,18 @@ fn convert_rule_to_api(rule: MaskingRule) -> MaskRule {
     MaskRule {
         table_name: rule.table_name,
         column_name: rule.column_name,
-        mask_type: format!("{:?}", rule.mask_type).to_lowercase(),
+        mask_type: rule.mask_type,
         enabled: rule.enabled,
     }
 }
 
 // 輔助函數：轉換 API 規則到 Core 規則
 fn convert_api_rule_to_core(rule: &MaskRule) -> ApiResult<MaskingRule> {
-    use db_mask_core::masker::MaskType;
-
-    let mask_type = match rule.mask_type.as_str() {
-        "chinese_name" => MaskType::ChineseName,
-        "english_name" => MaskType::EnglishName,
-        "tw_phone" => MaskType::TwPhone,
-        "tw_address" => MaskType::TwAddress,
-        "email" => MaskType::Email,
-        "tw_id" => MaskType::TwId,
-        "credit_card" => MaskType::CreditCard,
-        "date" => MaskType::Date {
-            start_year: 1950,
-            end_year: 2005,
-        },
-        "hash" => MaskType::Hash,
-        "null" => MaskType::Null,
-        _ => {
-            return Err(ApiError::InvalidRequest(format!(
-                "不支援的遮罩類型: {}",
-                rule.mask_type
-            )))
-        }
-    };
-
     Ok(MaskingRule {
         table_name: rule.table_name.clone(),
         column_name: rule.column_name.clone(),
-        mask_type,
+        mask_type: rule.mask_type.clone(),
         enabled: rule.enabled,
     })
 }
+

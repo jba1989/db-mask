@@ -37,7 +37,7 @@ pub struct DetectRequest {
 pub struct SensitiveField {
     pub table: String,
     pub column: String,
-    pub suggested_mask_type: String,
+    pub suggested_mask_type: db_mask_core::masker::MaskType,
     pub confidence: f32,
 }
 
@@ -52,7 +52,7 @@ pub struct DetectResponse {
 pub struct MaskRule {
     pub table_name: String,
     pub column_name: String,
-    pub mask_type: String,
+    pub mask_type: db_mask_core::masker::MaskType,
     pub enabled: bool,
 }
 

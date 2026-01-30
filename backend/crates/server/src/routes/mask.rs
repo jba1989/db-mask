@@ -40,12 +40,10 @@ pub async fn mask(Json(payload): Json<MaskRequest>) -> ApiResult<Json<MaskRespon
             .rules
             .into_iter()
             .map(|r| {
-                // 解析 MaskType
-                let mask_type = parse_mask_type(&r.mask_type)?;
                 Ok(MaskingRule {
                     table_name: r.table_name,
                     column_name: r.column_name,
-                    mask_type,
+                    mask_type: r.mask_type,
                     enabled: r.enabled,
                 })
             })
@@ -70,30 +68,7 @@ pub async fn mask(Json(payload): Json<MaskRequest>) -> ApiResult<Json<MaskRespon
     }))
 }
 
-// 解析遮罩類型字串
-fn parse_mask_type(mask_type_str: &str) -> ApiResult<db_mask_core::masker::MaskType> {
-    use db_mask_core::masker::MaskType;
 
-    match mask_type_str {
-        "chinese_name" => Ok(MaskType::ChineseName),
-        "english_name" => Ok(MaskType::EnglishName),
-        "tw_phone" => Ok(MaskType::TwPhone),
-        "tw_address" => Ok(MaskType::TwAddress),
-        "email" => Ok(MaskType::Email),
-        "tw_id" => Ok(MaskType::TwId),
-        "credit_card" => Ok(MaskType::CreditCard),
-        "date" => Ok(MaskType::Date {
-            start_year: 1950,
-            end_year: 2005,
-        }),
-        "hash" => Ok(MaskType::Hash),
-        "null" => Ok(MaskType::Null),
-        _ => Err(ApiError::InvalidRequest(format!(
-            "不支援的遮罩類型: {}",
-            mask_type_str
-        ))),
-    }
-}
 
 // 處理遮罩
 async fn process_masking(
