@@ -5,7 +5,7 @@
       <a-space direction="vertical" style="width: 100%; margin-bottom: 24px;" size="large">
         <a-alert
           message="操作流程"
-          description="1️⃣ 輸入連線字串 → 2️⃣ 掃描資料庫 → 3️⃣ (可選) 自動偵測機敏欄位 → 4️⃣ 手動調整 → 5️⃣ 執行遮罩"
+          description="1️⃣ 輸入連線資訊 → 2️⃣ 掃描資料庫 → 3️⃣ (可選) 自動偵測機敏欄位 → 4️⃣ 手動調整 → 5️⃣ 執行遮罩"
           type="info"
           show-icon
         />
@@ -24,29 +24,45 @@
           </a-select-option>
         </a-select>
 
-        <a-input-group compact>
-          <a-input
-            v-model:value="connectionString"
-            placeholder="postgresql://user:pass@localhost:5432/dbname"
-            style="width: calc(100% - 200px);"
-            @pressEnter="handleScan"
-          />
-          <a-button type="primary" @click="handleScan" :loading="scanning">
-            <template #icon><ScanOutlined /></template>
-            掃描資料庫
-          </a-button>
-          <a-dropdown>
-            <a-button>
-              範例 <DownOutlined />
-            </a-button>
-            <template #overlay>
-              <a-menu @click="handleExampleClick">
-                <a-menu-item key="postgresql">PostgreSQL</a-menu-item>
-                <a-menu-item key="mysql">MySQL</a-menu-item>
-              </a-menu>
-            </template>
-          </a-dropdown>
-        </a-input-group>
+        <!-- 連線資訊表單 -->
+        <a-card size="small" title="資料庫連線資訊" :bordered="false" style="background-color: #f5f5f5; max-width: 500px; margin: 0 auto;">
+          <a-form layout="horizontal" :label-col="{ span: 8 }" :wrapper-col="{ span: 16 }" labelAlign="left">
+            <a-form-item label="Database Type" required>
+              <a-select v-model:value="dbType" placeholder="Select Type">
+                <a-select-option value="postgresql">PostgreSQL</a-select-option>
+                <a-select-option value="mysql">MySQL</a-select-option>
+              </a-select>
+            </a-form-item>
+
+            <a-form-item label="Host" required>
+              <a-input v-model:value="dbHost" placeholder="localhost" />
+            </a-form-item>
+
+            <a-form-item label="Port" required>
+              <a-input-number v-model:value="dbPort" style="width: 100%;" :min="1" :max="65535" />
+            </a-form-item>
+
+            <a-form-item label="DB User" required>
+              <a-input v-model:value="dbUser" placeholder="User" />
+            </a-form-item>
+
+            <a-form-item label="DB Password">
+              <a-input-password v-model:value="dbPassword" placeholder="Password" />
+            </a-form-item>
+
+            <a-form-item label="Database Name" required>
+              <a-input v-model:value="dbName" placeholder="Database Name" @pressEnter="handleScan" />
+            </a-form-item>
+
+            <a-form-item :wrapper-col="{ span: 24 }" style="text-align: right; margin-bottom: 0;">
+               <a-button type="primary" @click="handleScan" :loading="scanning" style="width: 150px;">
+                 <template #icon><ScanOutlined /></template>
+                 掃描資料庫
+               </a-button>
+            </a-form-item>
+          </a-form>
+        </a-card>
+
       </a-space>
 
       <!-- 步驟 2 & 3 & 4: 顯示掃描結果 + 偵測 + 手動調整 -->
@@ -217,7 +233,14 @@ import type { ColumnWithMask, MaskType, MaskRule, ScriptPreset } from '@/types';
 const router = useRouter();
 
 // 狀態
-const connectionString = ref('');
+const dbType = ref('postgresql');
+const dbHost = ref('localhost');
+const dbPort = ref<number>(5432);
+const dbUser = ref('');
+const dbPassword = ref('');
+const dbName = ref('');
+
+// const connectionString = ref(''); // computed from fields
 const scanning = ref(false);
 const detecting = ref(false);
 const columns = ref<ColumnWithMask[]>([]);
@@ -268,6 +291,54 @@ const filteredColumns = computed(() => {
   });
 });
 
+// Computed connection string
+const connectionString = computed(() => {
+  if (!dbHost.value || !dbPort.value || !dbUser.value || !dbName.value || !dbType.value) {
+    return '';
+  }
+  // Basic encoding for user/pass to handle special chars if needed, though simple replacement might suffice for most cases.
+  // Using encodeURIComponent for safety.
+  const user = encodeURIComponent(dbUser.value);
+  const pass = encodeURIComponent(dbPassword.value);
+
+  return `${dbType.value}://${user}:${pass}@${dbHost.value}:${dbPort.value}/${dbName.value}`;
+});
+
+// Watch Database Type to auto-fill port
+watch(dbType, (newType) => {
+  if (newType === 'postgresql') {
+    if (dbPort.value === 3306) dbPort.value = 5432; // Only switch if it looks like default
+    else if (!dbPort.value) dbPort.value = 5432;
+  } else if (newType === 'mysql') {
+    if (dbPort.value === 5432) dbPort.value = 3306;
+    else if (!dbPort.value) dbPort.value = 3306;
+  }
+});
+
+const parseConnectionString = (connStr: string) => {
+  try {
+    const url = new URL(connStr);
+
+    // Protocol -> Type
+    if (url.protocol.startsWith('postgres')) {
+      dbType.value = 'postgresql';
+    } else if (url.protocol.startsWith('mysql')) {
+      dbType.value = 'mysql';
+    }
+
+    dbHost.value = url.hostname;
+    dbPort.value = parseInt(url.port) || (dbType.value === 'postgresql' ? 5432 : 3306);
+    dbUser.value = decodeURIComponent(url.username);
+    dbPassword.value = decodeURIComponent(url.password);
+    dbName.value = url.pathname.replace(/^\//, '');
+
+  } catch (e) {
+    console.warn('Failed to parse connection string:', e);
+    // Fallback or leave as is if parse fails
+  }
+};
+
+
 // 監聽 isSelected 變化，自動更新 selectedRowKeys
 watch(
   () => columns.value.map((c) => c.isSelected),
@@ -288,19 +359,11 @@ const loadMaskTypes = async () => {
   }
 };
 
-// 範例連線字串
-const handleExampleClick = ({ key }: { key: string }) => {
-  if (key === 'postgresql') {
-    connectionString.value = 'postgresql://user:password@localhost:5432/dbname';
-  } else if (key === 'mysql') {
-    connectionString.value = 'mysql://user:password@localhost:3306/dbname';
-  }
-};
 
 // 掃描資料庫
 const handleScan = async () => {
   if (!connectionString.value) {
-    message.warning('請輸入連線字串');
+    message.warning('請填寫完整的連線資訊');
     return;
   }
 
@@ -349,7 +412,7 @@ const handleScan = async () => {
       }
     }
   } catch (error) {
-    message.error('掃描失敗，請檢查連線字串');
+    message.error('掃描失敗，請檢查連線資訊');
   } finally {
     scanning.value = false;
   }
@@ -582,7 +645,12 @@ const handleLoadPreset = async (presetId: string | undefined) => {
 
   try {
     const preset = await api.getPreset(presetId);
-    connectionString.value = preset.source_connection;
+
+    // Parse connection string to fill fields
+    if (preset.source_connection) {
+       parseConnectionString(preset.source_connection);
+    }
+
     message.success(`已載入共用腳本: ${preset.system_name} - ${preset.scenario_name}`);
 
     // 如果已經掃描過，立即套用規則
@@ -664,3 +732,4 @@ onBeforeRouteLeave(() => {
   return true;
 });
 </script>
+

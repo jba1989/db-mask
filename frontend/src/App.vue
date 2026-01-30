@@ -26,6 +26,12 @@
           </template>
           <span>執行遮罩</span>
         </a-menu-item>
+        <a-menu-item key="/docs">
+          <template #icon>
+            <ReadOutlined />
+          </template>
+          <span>使用說明</span>
+        </a-menu-item>
       </a-menu>
     </a-layout-sider>
     <a-layout>
@@ -45,7 +51,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { DashboardOutlined, ScanOutlined, PlayCircleOutlined } from '@ant-design/icons-vue';
+import { DashboardOutlined, ScanOutlined, PlayCircleOutlined, ReadOutlined } from '@ant-design/icons-vue';
 
 const router = useRouter();
 const route = useRoute();

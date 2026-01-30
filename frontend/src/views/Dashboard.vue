@@ -29,7 +29,7 @@
           </a-card>
         </a-col>
         <a-col :span="8">
-          <a-card hoverable>
+          <a-card hoverable @click="$router.push('/docs')">
             <template #cover>
               <div style="padding: 40px; text-align: center; background: #f0f2f5;">
                 <FileTextOutlined style="font-size: 48px; color: #faad14;" />

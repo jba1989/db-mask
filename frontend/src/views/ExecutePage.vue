@@ -10,35 +10,97 @@
 
       <!-- 步驟 1: 設定資料庫 -->
       <div v-if="currentStep === 0">
-        <a-space direction="vertical" style="width: 100%;" size="large">
-          <a-form :label-col="{ span: 4 }" :wrapper-col="{ span: 16 }">
-            <a-form-item label="來源資料庫" required>
-              <a-input
-                v-model:value="sourceConnection"
-                placeholder="postgresql://user:pass@prod:5432/db"
-              />
-            </a-form-item>
-            <a-form-item label="目標資料庫">
-              <a-input
-                v-model:value="targetConnection"
-                placeholder="postgresql://user:pass@test:5432/db (留空則就地覆寫)"
-              />
+        <a-row :gutter="24">
+          <!-- 來源資料庫 -->
+          <a-col :xs="24" :lg="12" style="margin-bottom: 24px;">
+            <a-card size="small" title="來源資料庫" :bordered="false" style="background-color: #f5f5f5; height: 100%;">
+              <a-form layout="horizontal" :label-col="{ span: 8 }" :wrapper-col="{ span: 16 }" labelAlign="left">
+                <a-form-item label="Database Type" required>
+                  <a-select v-model:value="sourceConfig.dbType" placeholder="Select Type">
+                    <a-select-option value="postgresql">PostgreSQL</a-select-option>
+                    <a-select-option value="mysql">MySQL</a-select-option>
+                  </a-select>
+                </a-form-item>
+
+                <a-form-item label="Host" required>
+                  <a-input v-model:value="sourceConfig.dbHost" placeholder="localhost" />
+                </a-form-item>
+
+                <a-form-item label="Port" required>
+                  <a-input-number v-model:value="sourceConfig.dbPort" style="width: 100%;" :min="1" :max="65535" />
+                </a-form-item>
+
+                <a-form-item label="DB User" required>
+                  <a-input v-model:value="sourceConfig.dbUser" placeholder="User" />
+                </a-form-item>
+
+                <a-form-item label="DB Password">
+                  <a-input-password v-model:value="sourceConfig.dbPassword" placeholder="Password" />
+                </a-form-item>
+
+                <a-form-item label="Database Name" required>
+                  <a-input v-model:value="sourceConfig.dbName" placeholder="Database Name" />
+                </a-form-item>
+              </a-form>
+            </a-card>
+          </a-col>
+
+          <!-- 目標資料庫 -->
+          <a-col :xs="24" :lg="12" style="margin-bottom: 24px;">
+            <a-card size="small" title="目標資料庫" :bordered="false" style="background-color: #f5f5f5; height: 100%;">
               <template #extra>
+                <a-switch v-model:checked="useTargetDb" checked-children="指定" un-checked-children="就地" />
+              </template>
+
+              <div v-if="useTargetDb">
+                <a-form layout="horizontal" :label-col="{ span: 8 }" :wrapper-col="{ span: 16 }" labelAlign="left">
+                  <a-form-item label="Database Type" required>
+                    <a-select v-model:value="targetConfig.dbType" placeholder="Select Type">
+                      <a-select-option value="postgresql">PostgreSQL</a-select-option>
+                      <a-select-option value="mysql">MySQL</a-select-option>
+                    </a-select>
+                  </a-form-item>
+
+                  <a-form-item label="Host" required>
+                    <a-input v-model:value="targetConfig.dbHost" placeholder="localhost" />
+                  </a-form-item>
+
+                  <a-form-item label="Port" required>
+                    <a-input-number v-model:value="targetConfig.dbPort" style="width: 100%;" :min="1" :max="65535" />
+                  </a-form-item>
+
+                  <a-form-item label="DB User" required>
+                    <a-input v-model:value="targetConfig.dbUser" placeholder="User" />
+                  </a-form-item>
+
+                  <a-form-item label="DB Password">
+                    <a-input-password v-model:value="targetConfig.dbPassword" placeholder="Password" />
+                  </a-form-item>
+
+                  <a-form-item label="Database Name" required>
+                    <a-input v-model:value="targetConfig.dbName" placeholder="Database Name" />
+                  </a-form-item>
+                </a-form>
+              </div>
+              <div v-else style="padding: 24px 0;">
                 <a-alert
-                  message="警告：就地覆寫會直接修改來源資料庫，建議使用目標資料庫"
+                  message="就地覆寫 (In-Place)"
+                  description="警告：將直接修改來源資料庫的內容。此操作不可逆，請確保已備份資料。"
                   type="warning"
                   show-icon
-                  v-if="!targetConnection"
-                  style="margin-top: 8px;"
                 />
-              </template>
-            </a-form-item>
-          </a-form>
+              </div>
+            </a-card>
+          </a-col>
+        </a-row>
 
-          <a-button type="primary" @click="currentStep = 1" :disabled="!sourceConnection">
-            下一步
-          </a-button>
-        </a-space>
+        <a-row justify="end">
+          <a-col>
+            <a-button type="primary" size="large" @click="currentStep = 1" :disabled="!sourceConnection">
+              下一步
+            </a-button>
+          </a-col>
+        </a-row>
       </div>
 
       <!-- 步驟 2: 確認規則 -->
@@ -134,7 +196,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount } from 'vue';
+import { ref, onMounted, onBeforeUnmount, reactive, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { message } from 'ant-design-vue';
 import { PlayCircleOutlined } from '@ant-design/icons-vue';
@@ -144,12 +206,32 @@ import type { MaskRule, MaskResult } from '@/types';
 const router = useRouter();
 
 const currentStep = ref(0);
-const sourceConnection = ref('');
-const targetConnection = ref('');
+// const sourceConnection = ref('');
+// const targetConnection = ref('');
 const rules = ref<MaskRule[]>([]);
 const executing = ref(false);
 const progress = ref(0);
 const executeResult = ref<MaskResult | null>(null);
+
+const useTargetDb = ref(false);
+
+const sourceConfig = reactive({
+  dbType: 'postgresql',
+  dbHost: 'localhost',
+  dbPort: 5432,
+  dbUser: '',
+  dbPassword: '',
+  dbName: '',
+});
+
+const targetConfig = reactive({
+  dbType: 'postgresql',
+  dbHost: 'localhost',
+  dbPort: 5432,
+  dbUser: '',
+  dbPassword: '',
+  dbName: '',
+});
 
 const ruleColumns = [
   { title: '資料表', dataIndex: 'table_name', key: 'table_name' },
@@ -157,6 +239,69 @@ const ruleColumns = [
   { title: '遮罩類型', dataIndex: 'mask_type', key: 'mask_type' },
   { title: '啟用', key: 'enabled', width: 80 },
 ];
+
+const sourceConnection = computed(() => {
+  if (!sourceConfig.dbHost || !sourceConfig.dbPort || !sourceConfig.dbUser || !sourceConfig.dbName || !sourceConfig.dbType) {
+    return '';
+  }
+  const user = encodeURIComponent(sourceConfig.dbUser);
+  const pass = encodeURIComponent(sourceConfig.dbPassword);
+  return `${sourceConfig.dbType}://${user}:${pass}@${sourceConfig.dbHost}:${sourceConfig.dbPort}/${sourceConfig.dbName}`;
+});
+
+const targetConnection = computed(() => {
+  if (!useTargetDb.value) return '';
+  if (!targetConfig.dbHost || !targetConfig.dbPort || !targetConfig.dbUser || !targetConfig.dbName || !targetConfig.dbType) {
+    return '';
+  }
+  const user = encodeURIComponent(targetConfig.dbUser);
+  const pass = encodeURIComponent(targetConfig.dbPassword);
+  return `${targetConfig.dbType}://${user}:${pass}@${targetConfig.dbHost}:${targetConfig.dbPort}/${targetConfig.dbName}`;
+});
+
+// Watch Database Type to auto-fill port
+watch(() => sourceConfig.dbType, (newType) => {
+  if (newType === 'postgresql') {
+    if (sourceConfig.dbPort === 3306) sourceConfig.dbPort = 5432;
+    else if (!sourceConfig.dbPort) sourceConfig.dbPort = 5432;
+  } else if (newType === 'mysql') {
+    if (sourceConfig.dbPort === 5432) sourceConfig.dbPort = 3306;
+    else if (!sourceConfig.dbPort) sourceConfig.dbPort = 3306;
+  }
+});
+
+watch(() => targetConfig.dbType, (newType) => {
+  if (newType === 'postgresql') {
+    if (targetConfig.dbPort === 3306) targetConfig.dbPort = 5432;
+    else if (!targetConfig.dbPort) targetConfig.dbPort = 5432;
+  } else if (newType === 'mysql') {
+    if (targetConfig.dbPort === 5432) targetConfig.dbPort = 3306;
+    else if (!targetConfig.dbPort) targetConfig.dbPort = 3306;
+  }
+});
+
+const parseConnectionString = (connStr: string, config: typeof sourceConfig) => {
+  try {
+    const url = new URL(connStr);
+
+    // Protocol -> Type
+    if (url.protocol.startsWith('postgres')) {
+      config.dbType = 'postgresql';
+    } else if (url.protocol.startsWith('mysql')) {
+      config.dbType = 'mysql';
+    }
+
+    config.dbHost = url.hostname;
+    config.dbPort = parseInt(url.port) || (config.dbType === 'postgresql' ? 5432 : 3306);
+    config.dbUser = decodeURIComponent(url.username);
+    config.dbPassword = decodeURIComponent(url.password);
+    config.dbName = url.pathname.replace(/^\//, '');
+
+  } catch (e) {
+    console.warn('Failed to parse connection string:', e);
+  }
+};
+
 
 // 從 sessionStorage 載入規則（讀取後立即清除連線字串）
 onMounted(() => {
@@ -174,7 +319,7 @@ onMounted(() => {
   }
 
   if (savedSource) {
-    sourceConnection.value = savedSource;
+    parseConnectionString(savedSource, sourceConfig);
     // 立即清除連線字串（安全考量）
     sessionStorage.removeItem('sourceConnection');
   }
@@ -187,8 +332,13 @@ onMounted(() => {
 // 執行遮罩
 const handleExecute = async () => {
   if (!sourceConnection.value) {
-    message.error('請輸入來源資料庫連線字串');
+    message.error('請輸入來源資料庫連線資訊');
     return;
+  }
+
+  if (useTargetDb.value && !targetConnection.value) {
+     message.error('請輸入目標資料庫連線資訊');
+     return;
   }
 
   executing.value = true;

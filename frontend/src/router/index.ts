@@ -16,6 +16,11 @@ const routes = [
     name: 'Execute',
     component: () => import('@/views/ExecutePage.vue'),
   },
+  {
+    path: '/docs',
+    name: 'Docs',
+    component: () => import('@/views/DocsPage.vue'),
+  },
 ];
 
 const router = createRouter({
