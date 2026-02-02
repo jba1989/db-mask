@@ -31,28 +31,39 @@
               <a-select v-model:value="dbType" placeholder="Select Type">
                 <a-select-option value="postgresql">PostgreSQL</a-select-option>
                 <a-select-option value="mysql">MySQL</a-select-option>
+                <a-select-option value="sqlite">SQLite</a-select-option>
               </a-select>
             </a-form-item>
 
-            <a-form-item label="Host" required>
-              <a-input v-model:value="dbHost" placeholder="localhost" />
-            </a-form-item>
+            <template v-if="dbType === 'sqlite'">
+               <a-form-item label="Database File" required help="請輸入 SQLite 資料庫檔案的絕對路徑">
+                 <a-input v-model:value="dbFilePath" placeholder="/path/to/database.db">
+                   <template #prefix><FolderOpenOutlined /></template>
+                 </a-input>
+               </a-form-item>
+            </template>
 
-            <a-form-item label="Port" required>
-              <a-input-number v-model:value="dbPort" style="width: 100%;" :min="1" :max="65535" />
-            </a-form-item>
+            <template v-else>
+              <a-form-item label="Host" required>
+                <a-input v-model:value="dbHost" placeholder="localhost" />
+              </a-form-item>
 
-            <a-form-item label="DB User" required>
-              <a-input v-model:value="dbUser" placeholder="User" />
-            </a-form-item>
+              <a-form-item label="Port" required>
+                <a-input-number v-model:value="dbPort" style="width: 100%;" :min="1" :max="65535" />
+              </a-form-item>
 
-            <a-form-item label="DB Password">
-              <a-input-password v-model:value="dbPassword" placeholder="Password" />
-            </a-form-item>
+              <a-form-item label="DB User" required>
+                <a-input v-model:value="dbUser" placeholder="User" />
+              </a-form-item>
 
-            <a-form-item label="Database Name" required>
-              <a-input v-model:value="dbName" placeholder="Database Name" @pressEnter="handleScan" />
-            </a-form-item>
+              <a-form-item label="DB Password">
+                <a-input-password v-model:value="dbPassword" placeholder="Password" />
+              </a-form-item>
+
+              <a-form-item label="Database Name" required>
+                <a-input v-model:value="dbName" placeholder="Database Name" @pressEnter="handleScan" />
+              </a-form-item>
+            </template>
 
             <a-form-item :wrapper-col="{ span: 24 }" style="text-align: right; margin-bottom: 0;">
                <a-button type="primary" @click="handleScan" :loading="scanning" style="width: 150px;">
@@ -226,6 +237,7 @@ import {
   SaveOutlined,
   DownloadOutlined,
   UploadOutlined,
+  FolderOpenOutlined,
 } from '@ant-design/icons-vue';
 import { api } from '@/api';
 import type { ColumnWithMask, MaskType, MaskRule, ScriptPreset } from '@/types';
@@ -239,6 +251,7 @@ const dbPort = ref<number>(5432);
 const dbUser = ref('');
 const dbPassword = ref('');
 const dbName = ref('');
+const dbFilePath = ref('');
 
 // const connectionString = ref(''); // computed from fields
 const scanning = ref(false);
@@ -293,6 +306,11 @@ const filteredColumns = computed(() => {
 
 // Computed connection string
 const connectionString = computed(() => {
+  if (dbType.value === 'sqlite') {
+    if (!dbFilePath.value) return '';
+    return `sqlite://${dbFilePath.value}`;
+  }
+
   if (!dbHost.value || !dbPort.value || !dbUser.value || !dbName.value || !dbType.value) {
     return '';
   }
@@ -317,6 +335,13 @@ watch(dbType, (newType) => {
 
 const parseConnectionString = (connStr: string) => {
   try {
+    // Handle SQLite separately
+    if (connStr.startsWith('sqlite://')) {
+      dbType.value = 'sqlite';
+      dbFilePath.value = connStr.replace('sqlite://', '');
+      return;
+    }
+
     const url = new URL(connStr);
 
     // Protocol -> Type

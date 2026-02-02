@@ -19,28 +19,39 @@
                   <a-select v-model:value="sourceConfig.dbType" placeholder="Select Type">
                     <a-select-option value="postgresql">PostgreSQL</a-select-option>
                     <a-select-option value="mysql">MySQL</a-select-option>
+                    <a-select-option value="sqlite">SQLite</a-select-option>
                   </a-select>
                 </a-form-item>
 
-                <a-form-item label="Host" required>
-                  <a-input v-model:value="sourceConfig.dbHost" placeholder="localhost" />
-                </a-form-item>
+                <template v-if="sourceConfig.dbType === 'sqlite'">
+                   <a-form-item label="Database File" required>
+                     <a-input v-model:value="sourceConfig.dbFilePath" placeholder="/path/to/database.db">
+                       <template #prefix><FolderOpenOutlined /></template>
+                     </a-input>
+                   </a-form-item>
+                </template>
 
-                <a-form-item label="Port" required>
-                  <a-input-number v-model:value="sourceConfig.dbPort" style="width: 100%;" :min="1" :max="65535" />
-                </a-form-item>
+                <template v-else>
+                  <a-form-item label="Host" required>
+                    <a-input v-model:value="sourceConfig.dbHost" placeholder="localhost" />
+                  </a-form-item>
 
-                <a-form-item label="DB User" required>
-                  <a-input v-model:value="sourceConfig.dbUser" placeholder="User" />
-                </a-form-item>
+                  <a-form-item label="Port" required>
+                    <a-input-number v-model:value="sourceConfig.dbPort" style="width: 100%;" :min="1" :max="65535" />
+                  </a-form-item>
 
-                <a-form-item label="DB Password">
-                  <a-input-password v-model:value="sourceConfig.dbPassword" placeholder="Password" />
-                </a-form-item>
+                  <a-form-item label="DB User" required>
+                    <a-input v-model:value="sourceConfig.dbUser" placeholder="User" />
+                  </a-form-item>
 
-                <a-form-item label="Database Name" required>
-                  <a-input v-model:value="sourceConfig.dbName" placeholder="Database Name" />
-                </a-form-item>
+                  <a-form-item label="DB Password">
+                    <a-input-password v-model:value="sourceConfig.dbPassword" placeholder="Password" />
+                  </a-form-item>
+
+                  <a-form-item label="Database Name" required>
+                    <a-input v-model:value="sourceConfig.dbName" placeholder="Database Name" />
+                  </a-form-item>
+                </template>
               </a-form>
             </a-card>
           </a-col>
@@ -58,28 +69,39 @@
                     <a-select v-model:value="targetConfig.dbType" placeholder="Select Type">
                       <a-select-option value="postgresql">PostgreSQL</a-select-option>
                       <a-select-option value="mysql">MySQL</a-select-option>
+                      <a-select-option value="sqlite">SQLite</a-select-option>
                     </a-select>
                   </a-form-item>
 
-                  <a-form-item label="Host" required>
-                    <a-input v-model:value="targetConfig.dbHost" placeholder="localhost" />
-                  </a-form-item>
+                  <template v-if="targetConfig.dbType === 'sqlite'">
+                     <a-form-item label="Database File" required>
+                       <a-input v-model:value="targetConfig.dbFilePath" placeholder="/path/to/target.db">
+                         <template #prefix><FolderOpenOutlined /></template>
+                       </a-input>
+                     </a-form-item>
+                  </template>
 
-                  <a-form-item label="Port" required>
-                    <a-input-number v-model:value="targetConfig.dbPort" style="width: 100%;" :min="1" :max="65535" />
-                  </a-form-item>
+                  <template v-else>
+                    <a-form-item label="Host" required>
+                      <a-input v-model:value="targetConfig.dbHost" placeholder="localhost" />
+                    </a-form-item>
 
-                  <a-form-item label="DB User" required>
-                    <a-input v-model:value="targetConfig.dbUser" placeholder="User" />
-                  </a-form-item>
+                    <a-form-item label="Port" required>
+                      <a-input-number v-model:value="targetConfig.dbPort" style="width: 100%;" :min="1" :max="65535" />
+                    </a-form-item>
 
-                  <a-form-item label="DB Password">
-                    <a-input-password v-model:value="targetConfig.dbPassword" placeholder="Password" />
-                  </a-form-item>
+                    <a-form-item label="DB User" required>
+                      <a-input v-model:value="targetConfig.dbUser" placeholder="User" />
+                    </a-form-item>
 
-                  <a-form-item label="Database Name" required>
-                    <a-input v-model:value="targetConfig.dbName" placeholder="Database Name" />
-                  </a-form-item>
+                    <a-form-item label="DB Password">
+                      <a-input-password v-model:value="targetConfig.dbPassword" placeholder="Password" />
+                    </a-form-item>
+
+                    <a-form-item label="Database Name" required>
+                      <a-input v-model:value="targetConfig.dbName" placeholder="Database Name" />
+                    </a-form-item>
+                  </template>
                 </a-form>
               </div>
               <div v-else style="padding: 24px 0;">
@@ -199,7 +221,7 @@
 import { ref, onMounted, onBeforeUnmount, reactive, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { message } from 'ant-design-vue';
-import { PlayCircleOutlined } from '@ant-design/icons-vue';
+import { PlayCircleOutlined, FolderOpenOutlined } from '@ant-design/icons-vue';
 import { api } from '@/api';
 import type { MaskRule, MaskResult } from '@/types';
 
@@ -222,6 +244,7 @@ const sourceConfig = reactive({
   dbUser: '',
   dbPassword: '',
   dbName: '',
+  dbFilePath: '',
 });
 
 const targetConfig = reactive({
@@ -231,6 +254,7 @@ const targetConfig = reactive({
   dbUser: '',
   dbPassword: '',
   dbName: '',
+  dbFilePath: '',
 });
 
 const ruleColumns = [
@@ -241,6 +265,10 @@ const ruleColumns = [
 ];
 
 const sourceConnection = computed(() => {
+  if (sourceConfig.dbType === 'sqlite') {
+    if (!sourceConfig.dbFilePath) return '';
+    return `sqlite://${sourceConfig.dbFilePath}`;
+  }
   if (!sourceConfig.dbHost || !sourceConfig.dbPort || !sourceConfig.dbUser || !sourceConfig.dbName || !sourceConfig.dbType) {
     return '';
   }
@@ -251,6 +279,10 @@ const sourceConnection = computed(() => {
 
 const targetConnection = computed(() => {
   if (!useTargetDb.value) return '';
+  if (targetConfig.dbType === 'sqlite') {
+    if (!targetConfig.dbFilePath) return '';
+    return `sqlite://${targetConfig.dbFilePath}`;
+  }
   if (!targetConfig.dbHost || !targetConfig.dbPort || !targetConfig.dbUser || !targetConfig.dbName || !targetConfig.dbType) {
     return '';
   }
@@ -282,6 +314,12 @@ watch(() => targetConfig.dbType, (newType) => {
 
 const parseConnectionString = (connStr: string, config: typeof sourceConfig) => {
   try {
+    if (connStr.startsWith('sqlite://')) {
+      config.dbType = 'sqlite';
+      config.dbFilePath = connStr.replace('sqlite://', '');
+      return;
+    }
+
     const url = new URL(connStr);
 
     // Protocol -> Type
