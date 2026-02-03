@@ -128,7 +128,10 @@ impl DatabaseConnector {
     pub async fn get_tables(&self) -> Result<Vec<String>> {
         let query = match self.db_type {
             DatabaseType::PostgreSQL => {
-                "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'"
+                "SELECT table_schema || '.' || table_name \
+                 FROM information_schema.tables \
+                 WHERE table_schema NOT IN ('information_schema', 'pg_catalog') \
+                 ORDER BY table_schema, table_name"
             }
             DatabaseType::MySQL | DatabaseType::MariaDB => {
                 "SELECT CAST(table_name AS CHAR) FROM information_schema.tables WHERE table_schema = DATABASE()"
@@ -166,11 +169,19 @@ impl DatabaseConnector {
     pub async fn get_columns(&self, table_name: &str) -> Result<Vec<ColumnInfo>> {
         let query = match self.db_type {
             DatabaseType::PostgreSQL => {
+                // Split schema.table
+                let parts: Vec<&str> = table_name.split('.').collect();
+                let (schema, table) = if parts.len() == 2 {
+                    (parts[0], parts[1])
+                } else {
+                    ("public", table_name)
+                };
+
                 format!(
                     "SELECT column_name, data_type, is_nullable \
                      FROM information_schema.columns \
-                     WHERE table_name = '{}' AND table_schema = 'public'",
-                    table_name
+                     WHERE table_name = '{}' AND table_schema = '{}'",
+                    table, schema
                 )
             }
             DatabaseType::MySQL | DatabaseType::MariaDB => {
@@ -257,6 +268,7 @@ impl DatabaseConnector {
                     AND    i.indisprimary
                 ";
                 if let DbPool::Postgres(pool) = &self.pool {
+                    // Postgres regclass handles 'schema.table' correctly
                     let row = sqlx::query(query)
                         .bind(table_name)
                         .fetch_optional(pool)

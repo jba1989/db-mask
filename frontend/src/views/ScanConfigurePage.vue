@@ -118,6 +118,18 @@
             </a-select-option>
           </a-select>
           <a-select
+            v-if="dbType === 'postgresql'"
+            v-model:value="filterSchema"
+            placeholder="篩選 Schema"
+            style="width: 150px;"
+            allowClear
+          >
+            <a-select-option value="">全部 Schema</a-select-option>
+            <a-select-option v-for="schema in uniqueSchemas" :key="schema" :value="schema">
+              {{ schema }}
+            </a-select-option>
+          </a-select>
+          <a-select
             v-model:value="filterDataType"
             placeholder="篩選資料類型"
             style="width: 150px;"
@@ -261,6 +273,7 @@ const maskTypes = ref<MaskType[]>([]);
 const selectedRowKeys = ref<string[]>([]);
 const searchText = ref('');
 const filterDataType = ref('');
+const filterSchema = ref('');
 const filterTable = ref<string[]>([]); // 多選資料表
 const presets = ref<ScriptPreset[]>([]);
 const selectedPresetId = ref<string>('');
@@ -288,6 +301,19 @@ const uniqueDataTypes = computed(() => {
   return Array.from(new Set(types));
 });
 
+// 計算屬性：唯一 Schema (僅 PostgreSQL 有效)
+const uniqueSchemas = computed(() => {
+  const schemas = new Set<string>();
+  columns.value.forEach((c) => {
+    if (c.table.includes('.')) {
+      schemas.add(c.table.split('.')[0] || 'public');
+    } else {
+      schemas.add('public');
+    }
+  });
+  return Array.from(schemas).sort();
+});
+
 // 計算屬性：唯一資料表
 const uniqueTables = computed(() => {
   const tables = columns.value.map((c) => c.table);
@@ -300,7 +326,18 @@ const filteredColumns = computed(() => {
     const matchSearch = searchText.value === '' || col.column.toLowerCase().includes(searchText.value.toLowerCase());
     const matchDataType = filterDataType.value === '' || col.dataType === filterDataType.value;
     const matchTable = filterTable.value.length === 0 || filterTable.value.includes(col.table);
-    return matchSearch && matchDataType && matchTable;
+
+    // Schema Filter
+    let matchSchema = true;
+    if (filterSchema.value) {
+       if (col.table.includes('.')) {
+         matchSchema = col.table.startsWith(filterSchema.value + '.');
+       } else {
+         matchSchema = filterSchema.value === 'public';
+       }
+    }
+
+    return matchSearch && matchDataType && matchTable && matchSchema;
   });
 });
 
