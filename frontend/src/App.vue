@@ -20,12 +20,7 @@
           </template>
           <span>掃描與配置</span>
         </a-menu-item>
-        <a-menu-item key="/execute">
-          <template #icon>
-            <PlayCircleOutlined />
-          </template>
-          <span>執行遮罩</span>
-        </a-menu-item>
+
         <a-menu-item key="/docs">
           <template #icon>
             <ReadOutlined />
@@ -51,7 +46,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { DashboardOutlined, ScanOutlined, PlayCircleOutlined, ReadOutlined } from '@ant-design/icons-vue';
+import { DashboardOutlined, ScanOutlined, ReadOutlined } from '@ant-design/icons-vue';
 
 const router = useRouter();
 const route = useRoute();

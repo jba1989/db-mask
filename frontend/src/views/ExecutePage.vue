@@ -10,11 +10,11 @@
 
       <!-- 步驟 1: 設定資料庫 -->
       <div v-if="currentStep === 0">
-        <a-row :gutter="24">
+        <a-row :gutter="24" justify="center">
           <!-- 來源資料庫 -->
-          <a-col :xs="24" :lg="12" style="margin-bottom: 24px;">
-            <a-card size="small" title="來源資料庫" :bordered="false" style="background-color: #f5f5f5; height: 100%;">
-              <a-form layout="horizontal" :label-col="{ span: 8 }" :wrapper-col="{ span: 16 }" labelAlign="left">
+          <a-col :xs="24" :lg="16" style="margin-bottom: 24px;">
+            <a-card size="small" title="來源資料庫 (將被直接覆寫)" :bordered="false" style="background-color: #fff1f0; height: 100%; border: 1px solid #ffa39e;">
+              <a-form layout="horizontal" :label-col="{ span: 6 }" :wrapper-col="{ span: 18 }" labelAlign="left">
                 <a-form-item label="Database Type" required>
                   <a-select v-model:value="sourceConfig.dbType" placeholder="Select Type">
                     <a-select-option value="postgresql">PostgreSQL</a-select-option>
@@ -53,61 +53,10 @@
                   </a-form-item>
                 </template>
               </a-form>
-            </a-card>
-          </a-col>
-
-          <!-- 目標資料庫 -->
-          <a-col :xs="24" :lg="12" style="margin-bottom: 24px;">
-            <a-card size="small" title="目標資料庫" :bordered="false" style="background-color: #f5f5f5; height: 100%;">
-              <template #extra>
-                <a-switch v-model:checked="useTargetDb" checked-children="指定" un-checked-children="就地" />
-              </template>
-
-              <div v-if="useTargetDb">
-                <a-form layout="horizontal" :label-col="{ span: 8 }" :wrapper-col="{ span: 16 }" labelAlign="left">
-                  <a-form-item label="Database Type" required>
-                    <a-select v-model:value="targetConfig.dbType" placeholder="Select Type">
-                      <a-select-option value="postgresql">PostgreSQL</a-select-option>
-                      <a-select-option value="mysql">MySQL</a-select-option>
-                      <a-select-option value="sqlite">SQLite</a-select-option>
-                    </a-select>
-                  </a-form-item>
-
-                  <template v-if="targetConfig.dbType === 'sqlite'">
-                     <a-form-item label="Database File" required>
-                       <a-input v-model:value="targetConfig.dbFilePath" placeholder="/path/to/target.db">
-                         <template #prefix><FolderOpenOutlined /></template>
-                       </a-input>
-                     </a-form-item>
-                  </template>
-
-                  <template v-else>
-                    <a-form-item label="Host" required>
-                      <a-input v-model:value="targetConfig.dbHost" placeholder="localhost" />
-                    </a-form-item>
-
-                    <a-form-item label="Port" required>
-                      <a-input-number v-model:value="targetConfig.dbPort" style="width: 100%;" :min="1" :max="65535" />
-                    </a-form-item>
-
-                    <a-form-item label="DB User" required>
-                      <a-input v-model:value="targetConfig.dbUser" placeholder="User" />
-                    </a-form-item>
-
-                    <a-form-item label="DB Password">
-                      <a-input-password v-model:value="targetConfig.dbPassword" placeholder="Password" />
-                    </a-form-item>
-
-                    <a-form-item label="Database Name" required>
-                      <a-input v-model:value="targetConfig.dbName" placeholder="Database Name" />
-                    </a-form-item>
-                  </template>
-                </a-form>
-              </div>
-              <div v-else style="padding: 24px 0;">
+              <div style="margin-top: 20px;">
                 <a-alert
-                  message="就地覆寫 (In-Place)"
-                  description="警告：將直接修改來源資料庫的內容。此操作不可逆，請確保已備份資料。"
+                  message="注意：此操作為就地覆寫"
+                  description="系統將直接修改上述來源資料庫的內容。此操作不可逆，請務必在執行前備份您的資料庫。"
                   type="warning"
                   show-icon
                 />
@@ -128,6 +77,13 @@
       <!-- 步驟 2: 確認規則 -->
       <div v-if="currentStep === 1">
         <a-space direction="vertical" style="width: 100%;" size="large">
+          <a-card size="small" title="來源資料庫" style="margin-bottom: 16px; background-color: #fafafa">
+             <a-descriptions size="small" :column="2">
+                <a-descriptions-item label="Host">{{ sourceConfig.dbHost }}</a-descriptions-item>
+                <a-descriptions-item label="Database">{{ sourceConfig.dbName }}</a-descriptions-item>
+             </a-descriptions>
+          </a-card>
+
           <a-alert
             :message="`已載入 ${rules.length} 條遮罩規則`"
             type="info"
@@ -161,22 +117,46 @@
       <div v-if="currentStep === 2">
         <a-space direction="vertical" style="width: 100%;" size="large">
           <a-alert
-            message="確認執行"
-            :description="`將對 ${sourceConnection} 執行遮罩操作，${targetConnection ? '結果寫入目標資料庫' : '就地覆寫'}`"
+            message="最後確認"
+            description="請核對以下資訊。按下「執行遮罩」後，系統將直接覆寫來源資料庫的指定欄位。此操作不可逆！"
             type="warning"
             show-icon
           />
+
+          <a-card title="📦 資料庫資訊 (就地覆寫)" size="small" :bordered="false" style="background: #fff1f0; border: 1px solid #ffccc7">
+             <a-descriptions bordered size="small" :column="1">
+                <a-descriptions-item label="Host">{{ sourceConfig.dbHost }}</a-descriptions-item>
+                <a-descriptions-item label="Port">{{ sourceConfig.dbPort }}</a-descriptions-item>
+                <a-descriptions-item label="Database">{{ sourceConfig.dbName }}</a-descriptions-item>
+             </a-descriptions>
+          </a-card>
+
+          <a-card title="🛡️ 預計覆寫欄位" size="small">
+            <a-table
+              :columns="ruleColumns"
+              :data-source="rules.filter(r => r.enabled)"
+              :pagination="false"
+              bordered
+              size="small"
+              :scroll="{ y: 300 }"
+            >
+              <template #title>
+                共 {{ rules.filter(r => r.enabled).length }} 個欄位將被遮罩
+              </template>
+            </a-table>
+          </a-card>
 
           <a-space>
             <a-button @click="currentStep = 1">上一步</a-button>
             <a-button
               type="primary"
               danger
+              size="large"
               @click="handleExecute"
               :loading="executing"
             >
               <template #icon><PlayCircleOutlined /></template>
-              執行遮罩
+              確認執行遮罩
             </a-button>
           </a-space>
 
@@ -208,7 +188,7 @@
 
         <a-descriptions title="執行詳情" bordered :column="2">
           <a-descriptions-item label="來源資料庫">{{ sourceConnection }}</a-descriptions-item>
-          <a-descriptions-item label="目標資料庫">{{ targetConnection || '就地覆寫' }}</a-descriptions-item>
+          <a-descriptions-item label="執行模式">就地覆寫 (In-Place)</a-descriptions-item>
           <a-descriptions-item label="處理規則數">{{ rules.filter(r => r.enabled).length }}</a-descriptions-item>
           <a-descriptions-item label="處理資料列">{{ executeResult?.rows_processed || 0 }}</a-descriptions-item>
         </a-descriptions>
@@ -235,7 +215,14 @@ const executing = ref(false);
 const progress = ref(0);
 const executeResult = ref<MaskResult | null>(null);
 
-const useTargetDb = ref(false);
+
+
+const ruleColumns = [
+  { title: '資料表', dataIndex: 'table_name', key: 'table_name' },
+  { title: '欄位', dataIndex: 'column_name', key: 'column_name' },
+  { title: '遮罩類型', dataIndex: 'mask_type', key: 'mask_type' },
+  { title: '啟用', key: 'enabled', width: 80 },
+];
 
 const sourceConfig = reactive({
   dbType: 'postgresql',
@@ -246,23 +233,6 @@ const sourceConfig = reactive({
   dbName: '',
   dbFilePath: '',
 });
-
-const targetConfig = reactive({
-  dbType: 'postgresql',
-  dbHost: 'localhost',
-  dbPort: 5432,
-  dbUser: '',
-  dbPassword: '',
-  dbName: '',
-  dbFilePath: '',
-});
-
-const ruleColumns = [
-  { title: '資料表', dataIndex: 'table_name', key: 'table_name' },
-  { title: '欄位', dataIndex: 'column_name', key: 'column_name' },
-  { title: '遮罩類型', dataIndex: 'mask_type', key: 'mask_type' },
-  { title: '啟用', key: 'enabled', width: 80 },
-];
 
 const sourceConnection = computed(() => {
   if (sourceConfig.dbType === 'sqlite') {
@@ -277,20 +247,6 @@ const sourceConnection = computed(() => {
   return `${sourceConfig.dbType}://${user}:${pass}@${sourceConfig.dbHost}:${sourceConfig.dbPort}/${sourceConfig.dbName}`;
 });
 
-const targetConnection = computed(() => {
-  if (!useTargetDb.value) return '';
-  if (targetConfig.dbType === 'sqlite') {
-    if (!targetConfig.dbFilePath) return '';
-    return `sqlite://${targetConfig.dbFilePath}`;
-  }
-  if (!targetConfig.dbHost || !targetConfig.dbPort || !targetConfig.dbUser || !targetConfig.dbName || !targetConfig.dbType) {
-    return '';
-  }
-  const user = encodeURIComponent(targetConfig.dbUser);
-  const pass = encodeURIComponent(targetConfig.dbPassword);
-  return `${targetConfig.dbType}://${user}:${pass}@${targetConfig.dbHost}:${targetConfig.dbPort}/${targetConfig.dbName}`;
-});
-
 // Watch Database Type to auto-fill port
 watch(() => sourceConfig.dbType, (newType) => {
   if (newType === 'postgresql') {
@@ -302,15 +258,7 @@ watch(() => sourceConfig.dbType, (newType) => {
   }
 });
 
-watch(() => targetConfig.dbType, (newType) => {
-  if (newType === 'postgresql') {
-    if (targetConfig.dbPort === 3306) targetConfig.dbPort = 5432;
-    else if (!targetConfig.dbPort) targetConfig.dbPort = 5432;
-  } else if (newType === 'mysql') {
-    if (targetConfig.dbPort === 5432) targetConfig.dbPort = 3306;
-    else if (!targetConfig.dbPort) targetConfig.dbPort = 3306;
-  }
-});
+
 
 const parseConnectionString = (connStr: string, config: typeof sourceConfig) => {
   try {
@@ -360,6 +308,11 @@ onMounted(() => {
     parseConnectionString(savedSource, sourceConfig);
     // 立即清除連線字串（安全考量）
     sessionStorage.removeItem('sourceConnection');
+
+    // 如果有連線資訊，自動跳過第一步
+    if (sourceConfig.dbHost) {
+      currentStep.value = 1;
+    }
   }
 
   if (rules.value.length === 0) {
@@ -372,11 +325,6 @@ const handleExecute = async () => {
   if (!sourceConnection.value) {
     message.error('請輸入來源資料庫連線資訊');
     return;
-  }
-
-  if (useTargetDb.value && !targetConnection.value) {
-     message.error('請輸入目標資料庫連線資訊');
-     return;
   }
 
   executing.value = true;
@@ -394,8 +342,8 @@ const handleExecute = async () => {
 
     const result = await api.executeMask({
       source: sourceConnection.value,
-      target: targetConnection.value || undefined,
-      in_place: !targetConnection.value,  // 沒有目標資料庫時，設定為就地覆寫
+      target: undefined,
+      in_place: true,
       rules: enabledRules,
     });
 

@@ -1,67 +1,99 @@
 <template>
-  <div>
-    <a-card title="🏠 歡迎使用 DB-Mask">
-      <a-row :gutter="16">
-        <a-col :span="8">
-          <a-card hoverable @click="$router.push('/scan-configure')">
-            <template #cover>
-              <div style="padding: 40px; text-align: center; background: #f0f2f5;">
-                <ScanOutlined style="font-size: 48px; color: #1890ff;" />
-              </div>
-            </template>
-            <a-card-meta
-              title="掃描與配置"
-              description="連接資料庫、掃描結構、偵測機敏欄位並設定遮罩規則"
-            />
-          </a-card>
-        </a-col>
-        <a-col :span="8">
-          <a-card hoverable @click="$router.push('/execute')">
-            <template #cover>
-              <div style="padding: 40px; text-align: center; background: #f0f2f5;">
-                <PlayCircleOutlined style="font-size: 48px; color: #52c41a;" />
-              </div>
-            </template>
-            <a-card-meta
-              title="執行遮罩"
-              description="輸入來源/目標資料庫並執行資料遮罩"
-            />
-          </a-card>
-        </a-col>
-        <a-col :span="8">
-          <a-card hoverable @click="$router.push('/docs')">
-            <template #cover>
-              <div style="padding: 40px; text-align: center; background: #f0f2f5;">
-                <FileTextOutlined style="font-size: 48px; color: #faad14;" />
-              </div>
-            </template>
-            <a-card-meta
-              title="文件"
-              description="查看使用說明和 API 文件"
-            />
-          </a-card>
-        </a-col>
-      </a-row>
-
-      <a-divider />
-
-      <a-space direction="vertical" style="width: 100%;">
-        <a-alert
-          message="系統狀態"
-          description="API 服務運行正常，資料庫連線就緒"
-          type="success"
-          show-icon
-        />
-        <a-statistic-countdown
-          title="下次自動備份"
-          :value="Date.now() + 1000 * 60 * 60 * 24"
-          format="D 天 H 時 m 分 s 秒"
-        />
-      </a-space>
-    </a-card>
+  <div class="landing-container">
+    <div class="hero-section">
+      <h1 class="title">DB-Mask 資料庫遮罩系統</h1>
+      <p class="subtitle">保護敏感資料，確保開發測試安全</p>
+      <div class="features-grid">
+        <a-card class="feature-card" :bordered="false">
+          <template #cover>
+            <div class="icon-wrapper">
+              <ScanOutlined />
+            </div>
+          </template>
+          <a-card-meta title="自動掃描" description="智能識別資料庫中的敏感個資欄位" />
+        </a-card>
+        <a-card class="feature-card" :bordered="false">
+          <template #cover>
+            <div class="icon-wrapper">
+              <SafetyCertificateOutlined />
+            </div>
+          </template>
+          <a-card-meta title="多種遮罩規則" description="提供姓名、電話、地址等符合台灣本地化的遮罩規則" />
+        </a-card>
+        <a-card class="feature-card" :bordered="false">
+          <template #cover>
+            <div class="icon-wrapper">
+              <DatabaseOutlined />
+            </div>
+          </template>
+          <a-card-meta title="多資料庫支援" description="支援 PostgreSQL, MySQL, SQLite 等主流資料庫" />
+        </a-card>
+      </div>
+      <div class="cta-section">
+        <a-button type="primary" size="large" @click="$router.push('/scan-configure')">
+          立即開始使用
+        </a-button>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ScanOutlined, PlayCircleOutlined, FileTextOutlined } from '@ant-design/icons-vue';
+import { ScanOutlined, SafetyCertificateOutlined, DatabaseOutlined } from '@ant-design/icons-vue';
 </script>
+
+<style scoped>
+.landing-container {
+  padding: 40px;
+  background: white;
+  min-height: 80vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.hero-section {
+  text-align: center;
+  max-width: 1200px;
+}
+
+.title {
+  font-size: 3rem;
+  font-weight: bold;
+  color: #1890ff;
+  margin-bottom: 1rem;
+}
+
+.subtitle {
+  font-size: 1.5rem;
+  color: #666;
+  margin-bottom: 3rem;
+}
+
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2rem;
+  margin-bottom: 4rem;
+}
+
+.feature-card {
+  text-align: center;
+  transition: transform 0.3s;
+}
+
+.feature-card:hover {
+  transform: translateY(-10px);
+}
+
+.icon-wrapper {
+  font-size: 4rem;
+  color: #1890ff;
+  margin-bottom: 16px;
+  padding: 20px;
+}
+
+.cta-section {
+  margin-top: 2rem;
+}
+</style>

@@ -49,7 +49,7 @@
           <a-step title="Step 1: 掃描資料庫" description="前往「掃描與配置」頁面，輸入來源資料庫的連線字串（例如 PostgreSQL），點擊「掃描資料庫」。" />
           <a-step title="Step 2: 偵測機敏欄位" description="掃描完成後，點擊「自動偵測機敏欄位」。系統會根據欄位名稱自動建議合適的遮罩類型。" />
           <a-step title="Step 3: 調整配置" description="檢視自動偵測的結果，您可以手動勾選或取消欄位，並更改遮罩類型。也可以將當前配置儲存為「腳本」供日後重複使用。" />
-          <a-step title="Step 4: 執行遮罩" description="確認無誤後，點擊「前往執行遮罩」，選擇目標資料庫（或就地覆寫），開始執行遮罩作業。" />
+          <a-step title="Step 4: 執行遮罩" description="確認無誤後，點擊「前往執行遮罩」，系統將直接覆寫來源資料庫進行遮罩作業。" />
         </a-steps>
       </a-card>
 
@@ -94,7 +94,7 @@ const guideSteps = [
   },
   {
     title: 'Step 4: 準備執行',
-    description: '確認配置無誤後，點擊「前往執行遮罩」進入執行頁面。',
+    description: '確認配置無誤後，點擊「前往執行遮罩」進入執行頁面 (將直接覆寫來源資料庫)。',
     image: '/guide-4.png'
   },
 ];
