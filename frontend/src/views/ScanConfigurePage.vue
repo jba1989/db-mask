@@ -135,10 +135,19 @@
             style="width: 150px;"
             allowClear
           >
-            <a-select-option value="">全部</a-select-option>
+            <a-select-option value="">全部類型</a-select-option>
             <a-select-option v-for="dt in uniqueDataTypes" :key="dt" :value="dt">
               {{ dt }}
             </a-select-option>
+          </a-select>
+          <a-select
+            v-model:value="filterSelection"
+            placeholder="篩選勾選狀態"
+            style="width: 150px;"
+          >
+            <a-select-option value="all">全部狀態</a-select-option>
+            <a-select-option value="selected">已勾選</a-select-option>
+            <a-select-option value="unselected">未勾選</a-select-option>
           </a-select>
           <a-button @click="handleImportConfig">
             <template #icon><UploadOutlined /></template>
@@ -275,6 +284,7 @@ const searchText = ref('');
 const filterDataType = ref('');
 const filterSchema = ref('');
 const filterTable = ref<string[]>([]); // 多選資料表
+const filterSelection = ref('all'); // 篩選勾選狀態: all, selected, unselected
 const presets = ref<ScriptPreset[]>([]);
 const selectedPresetId = ref<string>('');
 const fileInput = ref<HTMLInputElement | null>(null);
@@ -337,7 +347,15 @@ const filteredColumns = computed(() => {
        }
     }
 
-    return matchSearch && matchDataType && matchTable && matchSchema;
+    // Selection Filter
+    let matchSelection = true;
+    if (filterSelection.value === 'selected') {
+      matchSelection = col.isSelected;
+    } else if (filterSelection.value === 'unselected') {
+      matchSelection = !col.isSelected;
+    }
+
+    return matchSearch && matchDataType && matchTable && matchSchema && matchSelection;
   });
 });
 
