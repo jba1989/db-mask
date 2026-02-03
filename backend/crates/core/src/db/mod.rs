@@ -131,7 +131,7 @@ impl DatabaseConnector {
                 "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'"
             }
             DatabaseType::MySQL | DatabaseType::MariaDB => {
-                "SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE()"
+                "SELECT CAST(table_name AS CHAR) FROM information_schema.tables WHERE table_schema = DATABASE()"
             }
             DatabaseType::SQLite => {
                 "SELECT name FROM sqlite_master WHERE type='table'"
@@ -175,7 +175,7 @@ impl DatabaseConnector {
             }
             DatabaseType::MySQL | DatabaseType::MariaDB => {
                 format!(
-                    "SELECT column_name, data_type, is_nullable \
+                    "SELECT CAST(column_name AS CHAR), CAST(data_type AS CHAR), CAST(is_nullable AS CHAR) \
                      FROM information_schema.columns \
                      WHERE table_name = '{}' AND table_schema = DATABASE()",
                     table_name
