@@ -151,7 +151,7 @@
           :columns="tableColumns"
           :data-source="filteredColumns"
           :pagination="{ pageSize: 20 }"
-          :row-key="(record) => `${record.table}.${record.column}`"
+          :row-key="(record: ColumnWithMask) => `${record.table}.${record.column}`"
           bordered
         >
           <template #bodyCell="{ column, record }">

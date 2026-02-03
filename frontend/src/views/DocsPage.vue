@@ -74,7 +74,6 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
 import { LeftCircleOutlined, RightCircleOutlined } from '@ant-design/icons-vue';
 
 const guideSteps = [
