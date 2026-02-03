@@ -1,7 +1,9 @@
 <template>
   <a-layout style="min-height: 100vh">
     <a-layout-sider v-model:collapsed="collapsed" collapsible>
-      <div class="logo" style="height: 32px; margin: 16px; background: rgba(255, 255, 255, 0.2); border-radius: 4px;"></div>
+      <div class="logo-container" style="height: 64px; padding: 10px; display: flex; justify-content: center; align-items: center;">
+        <img src="/logo.png" alt="DB-Mask Logo" style="max-height: 100%; max-width: 100%; object-fit: contain;" />
+      </div>
       <a-menu
         v-model:selectedKeys="selectedKeys"
         theme="dark"
