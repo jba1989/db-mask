@@ -179,7 +179,17 @@
               <a-button type="primary" @click="handleReset">
                 返回首頁
               </a-button>
-              <a-button @click="currentStep = 0">重新執行</a-button>
+              <a-button @click="currentStep = 0" v-if="!isSqlite">重新執行</a-button>
+
+              <a-button
+                v-if="isSqlite && executeResult?.success"
+                type="primary"
+                style="background-color: #52c41a; border-color: #52c41a;"
+                @click="handleDownloadSqlite"
+              >
+                <template #icon><DownloadOutlined /></template>
+                下載已遮罩檔案
+              </a-button>
             </a-space>
           </template>
         </a-result>
@@ -201,7 +211,7 @@
 import { ref, onMounted, onBeforeUnmount, reactive, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { message } from 'ant-design-vue';
-import { PlayCircleOutlined, FolderOpenOutlined } from '@ant-design/icons-vue';
+import { PlayCircleOutlined, FolderOpenOutlined, DownloadOutlined } from '@ant-design/icons-vue';
 import { api } from '@/api';
 import type { MaskRule, MaskResult } from '@/types';
 
@@ -214,6 +224,11 @@ const rules = ref<MaskRule[]>([]);
 const executing = ref(false);
 const progress = ref(0);
 const executeResult = ref<MaskResult | null>(null);
+
+// SQLite 狀態
+const isSqlite = ref(false);
+const sqliteToken = ref('');
+const sqliteFileName = ref('');
 
 
 
@@ -318,6 +333,15 @@ onMounted(() => {
   if (rules.value.length === 0) {
     message.warning('未找到遮罩規則，請先前往掃描與配置頁面');
   }
+
+  // 檢查是否為 SQLite 暫存 session
+  const token = sessionStorage.getItem('sqliteToken');
+  const fileName = sessionStorage.getItem('sqliteFileName');
+  if (token) {
+    isSqlite.value = true;
+    sqliteToken.value = token;
+    sqliteFileName.value = fileName || 'masked.db';
+  }
 });
 
 // 執行遮罩
@@ -369,8 +393,35 @@ const handleExecute = async () => {
   }
 };
 
-// 重置
-const handleReset = () => {
+// 下載 SQLite 檔案
+const handleDownloadSqlite = () => {
+   if (!sqliteToken.value) return;
+
+   const url = api.getDownloadUrl(sqliteToken.value);
+   // 建立隱藏的 link 觸發下載
+   const link = document.createElement('a');
+   link.href = url;
+   // filename 會由 Content-Disposition header 決定，但這裡也可以預設一下
+   link.download = `masked_${sqliteFileName.value}`;
+   document.body.appendChild(link);
+   link.click();
+   document.body.removeChild(link);
+
+   message.success('下載已開始');
+};
+
+// 重置 (包含清理暫存檔)
+const handleReset = async () => {
+  // 如果是 SQLite，嘗試清理伺服器上的暫存檔
+  if (isSqlite.value && sqliteToken.value) {
+    try {
+       await api.deleteSqlite(sqliteToken.value);
+       console.log('暫存檔已清理');
+    } catch (e) {
+       console.warn('清理暫存檔失敗 (可能已下載後刪除或未建立)');
+    }
+  }
+
   // 清除所有暫存資料
   sessionStorage.removeItem('maskingRules');
   sessionStorage.removeItem('sourceConnection');

@@ -4,6 +4,7 @@ mod routes;
 
 use axum::{
     routing::{get, post, put, delete},
+    extract::DefaultBodyLimit,
     Router,
 };
 use tower_http::cors::CorsLayer;
@@ -32,8 +33,14 @@ async fn main() {
         .route("/api/presets/:id", get(routes::preset::get_preset))
         .route("/api/presets/:id", put(routes::preset::update_preset))
         .route("/api/presets/:id", delete(routes::preset::delete_preset))
+        // 檔案處理 API
+        .route("/api/upload/sqlite", post(routes::file::upload_sqlite))
+        .route("/api/download/:token", get(routes::file::download_sqlite))
+        .route("/api/file/:token", delete(routes::file::delete_sqlite))
         // CORS 設定
-        .layer(CorsLayer::permissive());
+        .layer(CorsLayer::permissive())
+        // 設定請求大小限制 (250MB)
+        .layer(DefaultBodyLimit::max(250 * 1024 * 1024));
 
 
     let listener = tokio::net::TcpListener::bind("0.0.0.0:3000")

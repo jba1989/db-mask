@@ -36,10 +36,22 @@
             </a-form-item>
 
             <template v-if="dbType === 'sqlite'">
-               <a-form-item label="Database File" required help="請輸入 SQLite 資料庫檔案的絕對路徑">
-                 <a-input v-model:value="dbFilePath" placeholder="/path/to/database.db">
-                   <template #prefix><FolderOpenOutlined /></template>
-                 </a-input>
+               <a-form-item label="Database File" required help="請上傳 SQLite 資料庫檔案 (最大 250MB)">
+                 <div style="display: flex; gap: 8px;">
+                   <a-upload
+                     :before-upload="handleSqliteUpload"
+                     :show-upload-list="false"
+                     accept=".db,.sqlite,.sqlite3"
+                   >
+                     <a-button :loading="uploadingSqlite">
+                       <template #icon><UploadOutlined /></template>
+                       {{ dbFilePath ? '重新上傳' : '上傳檔案' }}
+                     </a-button>
+                   </a-upload>
+                   <span v-if="dbFilePath" style="line-height: 32px; color: #52c41a;">
+                     <CheckCircleOutlined /> 已上傳: {{ sqliteFileName }}
+                   </span>
+                 </div>
                </a-form-item>
             </template>
 
@@ -259,6 +271,7 @@ import {
   DownloadOutlined,
   UploadOutlined,
   FolderOpenOutlined,
+  CheckCircleOutlined,
 } from '@ant-design/icons-vue';
 import { api } from '@/api';
 import type { ColumnWithMask, MaskType, MaskRule, ScriptPreset } from '@/types';
@@ -273,6 +286,9 @@ const dbUser = ref('');
 const dbPassword = ref('');
 const dbName = ref('');
 const dbFilePath = ref('');
+const sqliteToken = ref('');
+const sqliteFileName = ref('');
+const uploadingSqlite = ref(false);
 
 // const connectionString = ref(''); // computed from fields
 const scanning = ref(false);
@@ -418,6 +434,31 @@ const parseConnectionString = (connStr: string) => {
   }
 };
 
+
+// SQLite 上傳處理
+const handleSqliteUpload = async (file: File) => {
+  // 檢查檔案大小 (250MB)
+  const isLt250M = file.size / 1024 / 1024 < 250;
+  if (!isLt250M) {
+    message.error('檔案大小不能超過 250MB!');
+    return false;
+  }
+
+  uploadingSqlite.value = true;
+  try {
+    const response = await api.uploadSqlite(file);
+    sqliteToken.value = response.token;
+    dbFilePath.value = response.path;
+    sqliteFileName.value = file.name;
+    message.success('上傳成功');
+  } catch (error) {
+    message.error('上傳失敗');
+    console.error(error);
+  } finally {
+    uploadingSqlite.value = false;
+  }
+  return false; // 阻止自動上傳 (我們手動處理了)
+};
 
 // 監聽 isSelected 變化，自動更新 selectedRowKeys
 watch(
@@ -705,7 +746,15 @@ const handleProceedToExecute = () => {
 
   // 將規則存到本地（使用 sessionStorage，關閉頁籤即清除），供執行頁面使用
   sessionStorage.setItem('maskingRules', JSON.stringify(rules));
+  sessionStorage.setItem('maskingRules', JSON.stringify(rules));
   sessionStorage.setItem('sourceConnection', connectionString.value);
+  if (sqliteToken.value) {
+    sessionStorage.setItem('sqliteToken', sqliteToken.value);
+    sessionStorage.setItem('sqliteFileName', sqliteFileName.value);
+  } else {
+    sessionStorage.removeItem('sqliteToken');
+    sessionStorage.removeItem('sqliteFileName');
+  }
 
   router.push('/execute');
 };

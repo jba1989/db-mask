@@ -8,7 +8,8 @@ import type {
   MaskResult,
   ScriptPreset,
   PresetRequest,
-  PresetListResponse
+  PresetListResponse,
+  UploadSqliteResponse
 } from '@/types';
 
 export const api = {
@@ -70,4 +71,26 @@ export const api = {
   async deletePreset(id: string): Promise<void> {
     await client.delete(`/presets/${id}`);
   },
+
+  // SQLite 檔案處理
+  async uploadSqlite(file: File): Promise<UploadSqliteResponse> {
+    const formData = new FormData();
+    formData.append('file', file);
+    // 注意：axios/client 會自動設定 Content-Type: multipart/form-data
+    const response = await client.post<UploadSqliteResponse>('/upload/sqlite', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+      timeout: 300000, // 5分鐘 timeout，因為上傳可能需要時間
+    });
+    return response.data;
+  },
+
+  async deleteSqlite(token: string): Promise<void> {
+    await client.delete(`/file/${token}`);
+  },
+
+  getDownloadUrl(token: string): string {
+    return `${client.defaults.baseURL}/download/${token}`;
+  }
 };
