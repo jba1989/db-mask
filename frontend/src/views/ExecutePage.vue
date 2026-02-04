@@ -187,8 +187,8 @@
         <a-divider />
 
         <a-descriptions title="執行詳情" bordered :column="2">
-          <a-descriptions-item label="來源資料庫">{{ sourceConnection }}</a-descriptions-item>
-          <a-descriptions-item label="執行模式">就地覆寫 (In-Place)</a-descriptions-item>
+          <a-descriptions-item label="資料庫">{{ sourceConfig.dbHost }} / {{ sourceConfig.dbName }}</a-descriptions-item>
+          <a-descriptions-item label="執行模式">複寫 (Overwrite)</a-descriptions-item>
           <a-descriptions-item label="處理規則數">{{ rules.filter(r => r.enabled).length }}</a-descriptions-item>
           <a-descriptions-item label="處理資料列">{{ executeResult?.rows_processed || 0 }}</a-descriptions-item>
         </a-descriptions>

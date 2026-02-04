@@ -30,9 +30,14 @@
         </a-card>
       </div>
       <div class="cta-section">
-        <a-button type="primary" size="large" @click="$router.push('/scan-configure')">
-          立即開始使用
-        </a-button>
+        <a-space size="middle">
+          <a-button type="primary" size="large" @click="$router.push('/scan-configure')">
+            立即開始使用
+          </a-button>
+          <a-button size="large" @click="$router.push('/docs')">
+            📖 查看使用說明
+          </a-button>
+        </a-space>
       </div>
     </div>
   </div>

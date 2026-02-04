@@ -39,7 +39,7 @@
         <router-view />
       </a-layout-content>
       <a-layout-footer style="text-align: center;">
-        DB-Mask ©2026 Created with Vue3 + Ant Design
+        DB-Mask ©2026 Created by CL
       </a-layout-footer>
     </a-layout>
   </a-layout>
