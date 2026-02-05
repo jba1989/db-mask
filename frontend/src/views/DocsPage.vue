@@ -16,12 +16,12 @@
         <div class="carousel-wrapper">
           <a-carousel arrows dots-class="slick-dots slick-thumb">
             <template #prevArrow>
-              <div class="custom-slick-arrow slick-prev">
+              <div class="custom-slick-arrow arrow-prev">
                 <left-circle-outlined />
               </div>
             </template>
             <template #nextArrow>
-              <div class="custom-slick-arrow slick-next">
+              <div class="custom-slick-arrow arrow-next">
                 <right-circle-outlined />
               </div>
             </template>
@@ -284,13 +284,19 @@ const maskTypes = [
   box-shadow: 0 2px 8px rgba(0,0,0,0.1);
 }
 
-.slick-prev { left: 20px; }
-.slick-next { right: 20px; }
+.arrow-prev { left: 20px; }
+.arrow-next { right: 20px; }
 
 .custom-slick-arrow:hover {
   opacity: 1;
   color: var(--brand-orange);
   transform: scale(1.1);
+}
+
+.custom-slick-arrow::before,
+.custom-slick-arrow::after {
+  content: none !important;
+  display: none !important;
 }
 
 /* Features Grid */
