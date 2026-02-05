@@ -40,9 +40,30 @@ pub async fn upload_sqlite(mut multipart: Multipart) -> impl IntoResponse {
                 }
             };
 
-            // Stream write
+            // Stream write with Magic Number Check
             let mut stream = field;
+            let mut checked_magic_number = false;
+            let mut first_chunk = true;
+
             while let Some(chunk) = stream.chunk().await.ok().flatten() {
+                // Step 1: Check Magic Number on the first chunk
+                if first_chunk {
+                    if chunk.len() < 16 {
+                        // file too small to check magic number, keep writing but flag not fully checked if needed?
+                        // For simplicity, let's assume valid sqlite file > 16 bytes.
+                    } else {
+                        // SQLite magic header: "SQLite format 3\0"
+                        let magic = b"SQLite format 3\0";
+                        if &chunk[0..16] != magic {
+                             tracing::warn!("Invalid Magic Number uploaded");
+                             let _ = fs::remove_file(&file_path).await;
+                             return (StatusCode::BAD_REQUEST, "Invalid SQLite file format").into_response();
+                        }
+                        checked_magic_number = true;
+                    }
+                    first_chunk = false;
+                }
+
                 if let Err(e) = file.write_all(&chunk).await {
                     tracing::error!("Failed to write to temp file: {}", e);
                      // Try to cleanup
@@ -56,6 +77,34 @@ pub async fn upload_sqlite(mut multipart: Multipart) -> impl IntoResponse {
                  tracing::error!("Failed to flush temp file: {}", e);
                  let _ = fs::remove_file(&file_path).await;
                  return (StatusCode::INTERNAL_SERVER_ERROR, "Failed to save file").into_response();
+            }
+
+            if !checked_magic_number {
+                 // File was too small or empty
+                 tracing::warn!("Uploaded file too small");
+                 let _ = fs::remove_file(&file_path).await;
+                 return (StatusCode::BAD_REQUEST, "Invalid SQLite file (too small)").into_response();
+            }
+
+            // Step 2: Integrity Check using rusqlite
+            // We need to run "PRAGMA quick_check"
+            // Blocking operation, spawn blocking
+            let check_path = file_path.clone();
+            let integrity_result = tokio::task::spawn_blocking(move || {
+                match rusqlite::Connection::open(&check_path) {
+                    Ok(conn) => {
+                        let mut stmt = conn.prepare("PRAGMA quick_check").ok()?;
+                        let result: String = stmt.query_row([], |row| row.get(0)).ok()?;
+                        Some(result)
+                    },
+                    Err(_) => None,
+                }
+            }).await.unwrap_or(None);
+
+            if integrity_result.as_deref() != Some("ok") {
+                tracing::warn!("SQLite integrity check failed: {:?}", integrity_result);
+                let _ = fs::remove_file(&file_path).await;
+                 return (StatusCode::BAD_REQUEST, "SQLite file corrupted").into_response();
             }
 
             file_data = Some((file_uuid.to_string(), file_path.to_string_lossy().to_string()));

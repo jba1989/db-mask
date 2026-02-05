@@ -444,6 +444,36 @@ const handleSqliteUpload = async (file: File) => {
     return false;
   }
 
+  // 檢查 Magic Number
+  try {
+     const buffer = await file.slice(0, 16).arrayBuffer();
+     const bytes = new Uint8Array(buffer);
+     // SQLite format 3\0
+     // Hex: 53 51 4C 69 74 65 20 66 6F 72 6D 61 74 20 33 00
+     const magic = [0x53, 0x51, 0x4C, 0x69, 0x74, 0x65, 0x20, 0x66, 0x6F, 0x72, 0x6D, 0x61, 0x74, 0x20, 0x33, 0x00];
+     let isValid = true;
+     if (bytes.length < 16) {
+        isValid = false;
+     } else {
+        for (let i = 0; i < 16; i++) {
+            if (bytes[i] !== magic[i]) {
+                isValid = false;
+                break;
+            }
+        }
+     }
+
+     if (!isValid) {
+         message.error('非有效的 SQLite 資料庫檔案!');
+         return false;
+     }
+
+  } catch (e) {
+      console.error("Failed to check magic number", e);
+      message.error('檔案讀取失敗');
+      return false;
+  }
+
   uploadingSqlite.value = true;
   try {
     const response = await api.uploadSqlite(file);
