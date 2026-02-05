@@ -12,6 +12,20 @@ pub enum DatabaseType {
     MariaDB,
 }
 
+impl DatabaseType {
+    /// 處理 SQL Identifier 跳脫 (防止 SQL Injection)
+    pub fn escape(&self, name: &str) -> String {
+        match self {
+            DatabaseType::PostgreSQL | DatabaseType::SQLite => {
+                format!("\"{}\"", name.replace('"', "\"\""))
+            }
+            DatabaseType::MySQL | DatabaseType::MariaDB => {
+                format!("`{}`", name.replace('`', "``"))
+            }
+        }
+    }
+}
+
 /// 資料庫連線設定
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DatabaseConfig {
@@ -77,6 +91,11 @@ pub struct DatabaseConnector {
 }
 
 impl DatabaseConnector {
+    /// 處理 SQL Identifier 跳脫 (防止 SQL Injection)
+    pub(crate) fn escape_identifier(&self, name: &str) -> String {
+        self.db_type.escape(name)
+    }
+
     /// 建立資料庫連線
     pub async fn connect(config: &DatabaseConfig) -> Result<Self> {
         let conn_str = config.connection_string();
@@ -193,7 +212,7 @@ impl DatabaseConnector {
                 )
             }
             DatabaseType::SQLite => {
-                format!("PRAGMA table_info({})", table_name)
+                format!("PRAGMA table_info({})", self.escape_identifier(table_name))
             }
         };
 
@@ -298,7 +317,7 @@ impl DatabaseConnector {
             }
             DatabaseType::SQLite => {
                 // SQLite PRAGMA table_info returns pk > 0 for primary keys
-                let query = format!("PRAGMA table_info({})", table_name);
+                let query = format!("PRAGMA table_info({})", self.escape_identifier(table_name));
                 if let DbPool::Sqlite(pool) = &self.pool {
                     let rows = sqlx::query(&query).fetch_all(pool).await?;
                     for row in rows {
@@ -320,7 +339,11 @@ impl DatabaseConnector {
         pk_col: &str,
         col_name: &str,
     ) -> Result<Vec<(String, String)>> {
-        let query = format!("SELECT {}, {} FROM {}", pk_col, col_name, table_name);
+        let query = format!("SELECT {}, {} FROM {}",
+            self.escape_identifier(pk_col),
+            self.escape_identifier(col_name),
+            self.escape_identifier(table_name)
+        );
 
         match &self.pool {
             DbPool::Postgres(pool) => {
@@ -376,7 +399,9 @@ impl DatabaseConnector {
                 // Postgres 需要明確轉型，或者我們先假設都是 String
                  let query = format!(
                     "UPDATE {} SET {} = $1 WHERE {}::text = $2",
-                    table_name, col_name, pk_col
+                    self.escape_identifier(table_name),
+                    self.escape_identifier(col_name),
+                    self.escape_identifier(pk_col)
                 );
                 sqlx::query(&query)
                     .bind(new_val)
@@ -387,7 +412,9 @@ impl DatabaseConnector {
             DbPool::MySql(pool) => {
                  let query = format!(
                     "UPDATE {} SET {} = ? WHERE {} = ?",
-                    table_name, col_name, pk_col
+                    self.escape_identifier(table_name),
+                    self.escape_identifier(col_name),
+                    self.escape_identifier(pk_col)
                 );
                 sqlx::query(&query)
                     .bind(new_val)
@@ -398,7 +425,9 @@ impl DatabaseConnector {
             DbPool::Sqlite(pool) => {
                  let query = format!(
                     "UPDATE {} SET {} = ? WHERE {} = ?",
-                    table_name, col_name, pk_col
+                    self.escape_identifier(table_name),
+                    self.escape_identifier(col_name),
+                    self.escape_identifier(pk_col)
                 );
                 sqlx::query(&query)
                     .bind(new_val)
@@ -436,12 +465,21 @@ impl DatabaseConnector {
                 let mut case_parts = Vec::new();
                 let mut pk_values = Vec::new();
                 for (pk, val) in updates {
-                    case_parts.push(format!("WHEN {}::text = '{}' THEN '{}'", pk_col, pk.replace('\'', "''"), val.replace('\'', "''")));
+                    case_parts.push(format!("WHEN {}::text = '{}' THEN '{}'",
+                        self.escape_identifier(pk_col),
+                        pk.replace('\'', "''"),
+                        val.replace('\'', "''")
+                    ));
                     pk_values.push(format!("'{}'", pk.replace('\'', "''")));
                 }
                 let query = format!(
                     "UPDATE {} SET {} = CASE {} ELSE {} END WHERE {}::text IN ({})",
-                    table_name, col_name, case_parts.join(" "), col_name, pk_col, pk_values.join(", ")
+                    self.escape_identifier(table_name),
+                    self.escape_identifier(col_name),
+                    case_parts.join(" "),
+                    self.escape_identifier(col_name),
+                    self.escape_identifier(pk_col),
+                    pk_values.join(", ")
                 );
                 let result = sqlx::query(&query).execute(pool).await?;
                 Ok(result.rows_affected() as usize)
@@ -450,12 +488,21 @@ impl DatabaseConnector {
                 let mut case_parts = Vec::new();
                 let mut pk_values = Vec::new();
                 for (pk, val) in updates {
-                    case_parts.push(format!("WHEN {} = '{}' THEN '{}'", pk_col, pk.replace('\'', "''"), val.replace('\'', "''")));
+                    case_parts.push(format!("WHEN {} = '{}' THEN '{}'",
+                        self.escape_identifier(pk_col),
+                        pk.replace('\'', "''"),
+                        val.replace('\'', "''")
+                    ));
                     pk_values.push(format!("'{}'", pk.replace('\'', "''")));
                 }
                 let query = format!(
                     "UPDATE {} SET {} = CASE {} ELSE {} END WHERE {} IN ({})",
-                    table_name, col_name, case_parts.join(" "), col_name, pk_col, pk_values.join(", ")
+                    self.escape_identifier(table_name),
+                    self.escape_identifier(col_name),
+                    case_parts.join(" "),
+                    self.escape_identifier(col_name),
+                    self.escape_identifier(pk_col),
+                    pk_values.join(", ")
                 );
                 let result = sqlx::query(&query).execute(pool).await?;
                 Ok(result.rows_affected() as usize)
@@ -464,12 +511,21 @@ impl DatabaseConnector {
                 let mut case_parts = Vec::new();
                 let mut pk_values = Vec::new();
                 for (pk, val) in updates {
-                    case_parts.push(format!("WHEN {} = '{}' THEN '{}'", pk_col, pk.replace('\'', "''"), val.replace('\'', "''")));
+                    case_parts.push(format!("WHEN {} = '{}' THEN '{}'",
+                        self.escape_identifier(pk_col),
+                        pk.replace('\'', "''"),
+                        val.replace('\'', "''")
+                    ));
                     pk_values.push(format!("'{}'", pk.replace('\'', "''")));
                 }
                 let query = format!(
                     "UPDATE {} SET {} = CASE {} ELSE {} END WHERE {} IN ({})",
-                    table_name, col_name, case_parts.join(" "), col_name, pk_col, pk_values.join(", ")
+                    self.escape_identifier(table_name),
+                    self.escape_identifier(col_name),
+                    case_parts.join(" "),
+                    self.escape_identifier(col_name),
+                    self.escape_identifier(pk_col),
+                    pk_values.join(", ")
                 );
                 let result = sqlx::query(&query).execute(pool).await?;
                 Ok(result.rows_affected() as usize)
@@ -512,5 +568,15 @@ mod tests {
 
         let conn_str = config.connection_string();
         assert_eq!(conn_str, "sqlite://test.db");
+    }
+
+    #[test]
+    fn test_escape_logic() {
+        assert_eq!(DatabaseType::PostgreSQL.escape("table"), "\"table\"");
+        assert_eq!(DatabaseType::SQLite.escape("table"), "\"table\"");
+        assert_eq!(DatabaseType::MySQL.escape("table"), "`table`");
+
+        assert_eq!(DatabaseType::PostgreSQL.escape("table\"name"), "\"table\"\"name\"");
+        assert_eq!(DatabaseType::MySQL.escape("table`name"), "`table``name`");
     }
 }

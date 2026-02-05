@@ -70,6 +70,9 @@ pub async fn create_preset(
     let manager = PresetManager::new(PRESET_FILE)
         .map_err(|e| ApiError::InternalError(e.to_string()))?;
 
+    // 驗證輸入
+    validate_preset_request(&payload)?;
+
     // 生成 ID
     let id = payload.id.unwrap_or_else(|| {
         format!(
@@ -122,6 +125,9 @@ pub async fn update_preset(
 ) -> ApiResult<Json<PresetResponse>> {
     let manager = PresetManager::new(PRESET_FILE)
         .map_err(|e| ApiError::InternalError(e.to_string()))?;
+
+    // 驗證輸入
+    validate_preset_request(&payload)?;
 
     let preset = ScriptPreset {
         id: id.clone(),
@@ -186,5 +192,92 @@ fn convert_api_rule_to_core(rule: &MaskRule) -> ApiResult<MaskingRule> {
         mask_type: rule.mask_type.clone(),
         enabled: rule.enabled,
     })
+}
+
+// 驗證預設請求 (防止 XSS)
+fn validate_preset_request(payload: &PresetRequest) -> ApiResult<()> {
+    fn is_safe_str(s: &str) -> bool {
+        // 僅允許英數字、中文、空格、底線、連字號、點
+        s.chars().all(|c| {
+            c.is_alphanumeric()
+            || c == ' '
+            || c == '_'
+            || c == '-'
+            || c == '.'
+            || (c >= '\u{4E00}' && c <= '\u{9FFF}') // 中文範圍
+        })
+    }
+
+    if !is_safe_str(&payload.system_name) {
+        return Err(ApiError::InvalidRequest(
+            "系統名稱包含非法字元".to_string(),
+        ));
+    }
+
+    if !is_safe_str(&payload.scenario_name) {
+        return Err(ApiError::InvalidRequest(
+            "情境名稱包含非法字元".to_string(),
+        ));
+    }
+
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::models::MaskRule;
+
+    #[test]
+    fn test_validate_preset_request_valid() {
+        let payload = PresetRequest {
+            id: None,
+            system_name: "My System 123".to_string(),
+            scenario_name: "Test-Scenario_01".to_string(),
+            source_connection: "sqlite://test.db".to_string(),
+            target_connection: None,
+            in_place: false,
+            rules: vec![],
+        };
+        assert!(validate_preset_request(&payload).is_ok());
+
+        let payload_chinese = PresetRequest {
+            id: None,
+            system_name: "測試系統".to_string(),
+            scenario_name: "場景一".to_string(),
+            source_connection: "sqlite://test.db".to_string(),
+            target_connection: None,
+            in_place: false,
+            rules: vec![],
+        };
+        assert!(validate_preset_request(&payload_chinese).is_ok());
+    }
+
+    #[test]
+    fn test_validate_preset_request_invalid() {
+        // XSS Payload
+        let payload_xss = PresetRequest {
+            id: None,
+            system_name: "<script>alert(1)</script>".to_string(),
+            scenario_name: "ValidName".to_string(),
+            source_connection: "sqlite://test.db".to_string(),
+            target_connection: None,
+            in_place: false,
+            rules: vec![],
+        };
+        assert!(validate_preset_request(&payload_xss).is_err());
+
+        // SQL Injection chars
+        let payload_sql = PresetRequest {
+            id: None,
+            system_name: "System'; DROP TABLE users; --".to_string(),
+            scenario_name: "ValidName".to_string(),
+            source_connection: "sqlite://test.db".to_string(),
+            target_connection: None,
+            in_place: false,
+            rules: vec![],
+        };
+        assert!(validate_preset_request(&payload_sql).is_err());
+    }
 }
 
