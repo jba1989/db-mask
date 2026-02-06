@@ -1,0 +1,236 @@
+{
+  "app": {
+    "title": "DB-Mask データベースマスキングシステム",
+    "dashboard": "ダッシュボード",
+    "scan_configure": "スキャンと設定",
+    "docs": "ドキュメント",
+    "footer": "DB-Mask ©2026 Created by CL"
+  },
+  "docs": {
+    "hero": {
+      "title": "ユーザーマニュアル",
+      "subtitle": "クイックスタートガイドと機能詳細"
+    },
+    "sections": {
+      "guide": "操作ガイド",
+      "features": "システム機能",
+      "quick_start": "クイックスタート",
+      "mask_types": "対応するマスクタイプ"
+    },
+    "warning": {
+      "title": "注意事項",
+      "text": "マスキングを実行する前に、必ず元のデータをバックアップしてください！上書き後のデータは復元できません。"
+    },
+    "guide_steps": [
+      {
+        "title": "Step 1: 接続情報入力",
+        "description": "データベース接続文字列 (Host, Port, User, Password, Database Name) を入力し、「データベースをスキャン」をクリックします。"
+      },
+      {
+        "title": "Step 2: スキャン結果",
+        "description": "システムはすべてのテーブルとカラムをリストし、データ構造を確認できます。"
+      },
+      {
+        "title": "Step 3: 自動検出",
+        "description": "「機密フィールドを自動検出」をクリックすると、システムはマスクが必要なフィールド（名前、電話番号、住所など）を自動的にマークします。"
+      },
+      {
+        "title": "Step 4: 実行準備",
+        "description": "設定を確認した後、設定をスクリプトとして保存するか、「マスキング実行へ移動」をクリックして実行ページに入ることができます。"
+      },
+      {
+        "title": "Step 5: 確認と実行",
+        "description": "システムはターゲット・データベースのホストと適用されるマスク・ルールを再度表示します。本番環境を誤って変更しないように、再度確認してください。"
+      },
+      {
+        "title": "Step 6: 実行結果",
+        "description": "実行完了後、システムは各テーブルの処理ステータスと件数を表示します。"
+      }
+    ],
+    "features_list": [
+      {
+        "title": "機密フィールド自動検出",
+        "description": "カラム名に基づいてマスクが必要なデータをインテリジェントに識別し、手動チェックの時間を節約します。"
+      },
+      {
+        "title": "リアルなダミーデータ",
+        "description": "ローカル形式（名前、電話番号、住所など）に準拠したダミーデータを生成し、データの有用性を維持します。"
+      },
+      {
+        "title": "マルチデータベース対応",
+        "description": "PostgreSQL, MySQL, MariaDB, SQLite などの主要なデータベースシステムを完全にサポートしています。"
+      },
+      {
+        "title": "セーフモード",
+        "description": "複数の確認メカニズムとセーフモードを提供します。誤操作を防ぐため、その場での上書きの前に確認が必要です。"
+      }
+    ],
+    "quick_start_steps": [
+      {
+        "title": "データベーススキャン",
+        "description": "「スキャンと設定」ページに移動し、ソースデータベースの接続文字列を入力して、「データベースをスキャン」をクリックします。"
+      },
+      {
+        "title": "機密フィールド検出",
+        "description": "スキャン完了後、「機密フィールドを自動検出」をクリックします。システムはカラム名に基づいて適切なマスクタイプを自動的に提案します。"
+      },
+      {
+        "title": "設定調整",
+        "description": "自動検出の結果を確認します。手動でカラムをチェックまたはチェック解除したり、マスクタイプを変更したりできます。現在の設定を「スクリプト」として保存して、後で再利用することもできます。"
+      },
+      {
+        "title": "マスキング実行",
+        "description": "確認後、「マスキング実行へ移動」をクリックすると、システムはソースデータベースを直接上書きしてマスキング作業を実行します。"
+      }
+    ],
+    "mask_table": {
+      "type": "マスクタイプ",
+      "desc": "説明",
+      "example": "出力例"
+    },
+    "mask_types": {
+      "chinese_name": "中国語名",
+      "english_name": "英語名",
+      "tw_phone": "台湾電話番号",
+      "tw_address": "台湾住所",
+      "email": "メールアドレス",
+      "tw_id": "台湾ID番号",
+      "credit_card": "クレジットカード番号",
+      "date": "日付範囲",
+      "hash": "SHA256 ハッシュ",
+      "null": "NULL に設定"
+    }
+  },
+  "dashboard": {
+    "hero": {
+      "title": "DB-Mask データベースマスキングシステム",
+      "subtitle": "機密データを保護し、開発とテストのセキュリティを確保"
+    },
+    "features": {
+      "scan": {
+        "title": "自動スキャン",
+        "desc": "データベース内の機密個人データフィールドをインテリジェントに識別"
+      },
+      "rules": {
+        "title": "多様なマスクルール",
+        "desc": "名前、電話番号、住所など、台湾のローカリゼーションに準拠したマスクルールを提供"
+      },
+      "db_support": {
+        "title": "マルチデータベース対応",
+        "desc": "PostgreSQL, MySQL, SQLite などの主要なデータベースをサポート"
+      }
+    },
+    "cta": {
+      "start": "今すぐ開始",
+      "docs": "ドキュメントを見る"
+    }
+  },
+  "scan": {
+    "title": "データベースのスキャンと設定",
+    "steps_alert": {
+      "message": "操作フロー",
+      "description": "1️⃣ 接続情報の入力 → 2️⃣ データベーススキャン → 3️⃣ (オプション) 機密フィールド自動検出 → 4️⃣ 手動調整 → 5️⃣ マスキング実行"
+    },
+    "preset_placeholder": "💾 プリセットスクリプトを選択...",
+    "preset_none": "プリセットを使用しない",
+    "connection": {
+      "title": "データベース接続情報",
+      "type_label": "データベースタイプ",
+      "file_label": "データベースファイル",
+      "file_help": "SQLiteデータベースファイルをアップロードしてください（最大250MB）",
+      "upload_btn": "ファイルアップロード",
+      "reupload_btn": "再アップロード",
+      "uploaded": "アップロード済み",
+      "host_label": "ホスト",
+      "port_label": "ポート",
+      "user_label": "DB ユーザー",
+      "password_label": "DB パスワード",
+      "db_name_label": "データベース名",
+      "scan_btn": "データベーススキャン"
+    },
+    "toolbar": {
+      "detect_btn": "機密フィールド自動検出",
+      "select_all": "すべて選択",
+      "deselect_all": "すべて解除",
+      "batch_set": "マスクタイプ一括設定",
+      "search_placeholder": "カラム名を検索",
+      "filter_table": "テーブルでフィルタ",
+      "filter_schema": "スキーマでフィルタ",
+      "filter_type": "データ型でフィルタ",
+      "filter_status": "ステータスでフィルタ",
+      "status_all": "すべてのステータス",
+      "status_selected": "選択済み",
+      "status_unselected": "未選択",
+      "import_btn": "設定インポート",
+      "export_btn": "設定エクスポート"
+    },
+    "table": {
+      "table": "テーブル",
+      "column": "カラム名",
+      "data_type": "データ型",
+      "mask_type": "マスクタイプ",
+      "status": "ステータス",
+      "select_mask_placeholder": "マスクタイプを選択",
+      "no_mask": "マスクなし",
+      "status_detected": "検出済み",
+      "status_manual": "手動設定",
+      "status_unset": "未設定"
+    },
+    "actions": {
+      "execute_btn": "マスキング実行へ移動",
+      "save_private_btn": "プライベートスクリプトとして保存",
+      "load_private_btn": "プライベートスクリプトをロード",
+      "save_shared_btn": "共有スクリプトとして保存"
+    },
+    "modals": {
+      "save_shared_title": "共有スクリプトとして保存",
+      "system_name": "システム名",
+      "scenario_name": "シナリオ名",
+      "save": "保存",
+      "cancel": "キャンセル"
+    },
+    "messages": {
+      "file_size_error": "ファイルサイズは250MBを超えてはいけません！",
+      "invalid_sqlite": "無効なSQLiteデータベースファイルです！",
+      "upload_success": "アップロード成功",
+      "upload_fail": "アップロード失敗",
+      "scan_success": "スキャン完了、合計 {count} カラム",
+      "apply_pending": "以前にロードされた設定を自動的に適用しました",
+      "apply_shared": "共有スクリプトのマスクルールを自動的に適用しました",
+      "scan_fail": "スキャン失敗、接続情報を確認してください",
+      "detect_warning": "先にデータベースをスキャンしてください",
+      "detect_success": "検出完了、{count} 個のフィールドをマスク推奨",
+      "detect_fail": "検出失敗",
+      "batch_success": "{count} 個のフィールドを一括設定しました",
+      "config_format_error": "設定ファイルの形式エラー：rules 配列が不足しています",
+      "load_config_success": "設定をロードしました（{count} ルール）、先にデータベースをスキャンしてください",
+      "apply_config_success": "{count} ルールを適用しました",
+      "apply_partial_warning": "{applied}/{total} ルールを適用しました（一部のフィールドが存在しません）",
+      "export_success": "設定をエクスポートしました",
+      "save_private_success": "プライベートスクリプトを保存しました",
+      "no_private_script": "プライベートスクリプトが見つかりません",
+      "private_script_error": "プライベートスクリプトの形式エラー",
+      "load_private_success": "{count} 個のプライベートスクリプトルールをロードしました",
+      "load_private_fail": "プライベートスクリプトのロードに失敗しました",
+      "select_warning": "少なくとも1つのフィールドを選択し、マスクタイプを設定してください",
+      "load_shared_success": "共有スクリプトをロードしました: {system} - {scenario}",
+      "save_shared_warning": "システム名とシナリオ名を入力してください",
+      "save_shared_success": "共有スクリプトを保存しました",
+      "save_shared_fail": "共有スクリプトの保存に失敗しました",
+      "load_shared_fail": "共有スクリプトのロードに失敗しました",
+      "shared_loaded_pending": "共有スクリプトがロードされました。スキャン後にルールが自動的に適用されます"
+    },
+    "mask_types": {
+      "chinese_name": "中国語氏名",
+      "english_name": "英語氏名",
+      "tw_phone": "台湾携帯番号",
+      "tw_address": "台湾住所",
+      "email": "メールアドレス",
+      "tw_id": "台湾身分証番号",
+      "credit_card": "クレジットカード",
+      "date": "日付範囲",
+      "hash": "SHA256ハッシュ",
+      "null": "NULLに設定"
+    }
+  }
+}

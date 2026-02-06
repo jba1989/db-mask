@@ -1,8 +1,8 @@
 <template>
   <div class="landing-container">
     <div class="hero-section">
-      <h1 class="title">DB-Mask 資料庫遮罩系統</h1>
-      <p class="subtitle">保護敏感資料，確保開發測試安全</p>
+      <h1 class="title">{{ $t('dashboard.hero.title') }}</h1>
+      <p class="subtitle">{{ $t('dashboard.hero.subtitle') }}</p>
       <div class="features-grid">
         <a-card class="feature-card" :bordered="false">
           <template #cover>
@@ -10,7 +10,7 @@
               <ScanOutlined />
             </div>
           </template>
-          <a-card-meta title="自動掃描" description="智能識別資料庫中的敏感個資欄位" />
+          <a-card-meta :title="$t('dashboard.features.scan.title')" :description="$t('dashboard.features.scan.desc')" />
         </a-card>
         <a-card class="feature-card" :bordered="false">
           <template #cover>
@@ -18,7 +18,7 @@
               <SafetyCertificateOutlined />
             </div>
           </template>
-          <a-card-meta title="多種遮罩規則" description="提供姓名、電話、地址等符合台灣本地化的遮罩規則" />
+          <a-card-meta :title="$t('dashboard.features.rules.title')" :description="$t('dashboard.features.rules.desc')" />
         </a-card>
         <a-card class="feature-card" :bordered="false">
           <template #cover>
@@ -26,16 +26,16 @@
               <DatabaseOutlined />
             </div>
           </template>
-          <a-card-meta title="多資料庫支援" description="支援 PostgreSQL, MySQL, SQLite 等主流資料庫" />
+          <a-card-meta :title="$t('dashboard.features.db_support.title')" :description="$t('dashboard.features.db_support.desc')" />
         </a-card>
       </div>
       <div class="cta-section">
         <a-space size="middle">
           <a-button type="primary" size="large" @click="$router.push('/scan-configure')">
-            立即開始使用
+            {{ $t('dashboard.cta.start') }}
           </a-button>
           <a-button size="large" @click="$router.push('/docs')">
-            📖 查看使用說明
+            📖 {{ $t('dashboard.cta.docs') }}
           </a-button>
         </a-space>
       </div>

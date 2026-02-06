@@ -172,7 +172,7 @@
         <a-result
           :status="executeResult?.success ? 'success' : 'error'"
           :title="executeResult?.success ? '遮罩執行成功' : '遮罩執行失敗'"
-          :sub-title="executeResult?.message || `已處理 ${executeResult?.rows_processed || 0} 列資料`"
+          :sub-title="executeResult?.message || `已處理 ${executeResult?.total_rows_processed || 0} 列資料`"
         >
           <template #extra>
             <a-space>
@@ -200,7 +200,7 @@
           <a-descriptions-item label="資料庫">{{ sourceConfig.dbHost }} / {{ sourceConfig.dbName }}</a-descriptions-item>
           <a-descriptions-item label="執行模式">複寫 (Overwrite)</a-descriptions-item>
           <a-descriptions-item label="處理規則數">{{ rules.filter(r => r.enabled).length }}</a-descriptions-item>
-          <a-descriptions-item label="處理資料列">{{ executeResult?.rows_processed || 0 }}</a-descriptions-item>
+          <a-descriptions-item label="處理資料列">{{ executeResult?.total_rows_processed || 0 }}</a-descriptions-item>
         </a-descriptions>
       </div>
     </a-card>
@@ -385,6 +385,9 @@ const handleExecute = async () => {
     executeResult.value = {
       success: false,
       message: error.response?.data?.message || '執行失敗',
+      total_rows_processed: 0,
+      execution_time_ms: 0,
+      masked_tables_count: 0
     };
     currentStep.value = 3;
   } finally {

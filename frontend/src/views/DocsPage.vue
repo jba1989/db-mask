@@ -1,9 +1,10 @@
+
 <template>
   <div class="docs-page">
     <div class="docs-hero">
       <div class="hero-content">
-        <h1 class="hero-title">使用說明文件</h1>
-        <p class="hero-subtitle">快速上手指南與詳細功能介紹</p>
+        <h1 class="hero-title">{{ $t('docs.hero.title') }}</h1>
+        <p class="hero-subtitle">{{ $t('docs.hero.subtitle') }}</p>
       </div>
     </div>
 
@@ -11,7 +12,7 @@
       <!-- Carousel Section -->
       <section class="docs-section">
         <h2 class="section-title">
-          <span class="icon">📖</span> 操作流程圖解
+          <span class="icon">📖</span> {{ $t('docs.sections.guide') }}
         </h2>
         <div class="carousel-wrapper">
           <a-carousel arrows dots-class="slick-dots slick-thumb">
@@ -44,7 +45,7 @@
       <!-- Features Section (Bento Grid) -->
       <section class="docs-section">
         <h2 class="section-title">
-          <span class="icon">✨</span> 系統特色
+          <span class="icon">✨</span> {{ $t('docs.sections.features') }}
         </h2>
         <div class="features-grid">
           <div v-for="(item, index) in features" :key="index" class="feature-card">
@@ -58,7 +59,7 @@
       <!-- Quick Start Section -->
       <section class="docs-section">
         <h2 class="section-title">
-          <span class="icon">🚀</span> 快速開始
+          <span class="icon">🚀</span> {{ $t('docs.sections.quick_start') }}
         </h2>
         <div class="steps-container">
           <div class="step-item" v-for="(step, index) in quickStartSteps" :key="index">
@@ -74,7 +75,7 @@
       <!-- Mask Types Section -->
       <section class="docs-section">
         <h2 class="section-title">
-          <span class="icon">🎭</span> 支援的遮罩類型
+          <span class="icon">🎭</span> {{ $t('docs.sections.mask_types') }}
         </h2>
         <div class="table-container">
           <a-table
@@ -91,8 +92,8 @@
       <div class="warning-alert">
         <div class="alert-icon">⚠️</div>
         <div class="alert-content">
-          <h4>注意事項</h4>
-          <p>執行遮罩前請務必備份原始資料！覆寫後資料將無法復原。</p>
+          <h4>{{ $t('docs.warning.title') }}</h4>
+          <p>{{ $t('docs.warning.text') }}</p>
         </div>
       </div>
     </div>
@@ -100,76 +101,81 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { LeftCircleOutlined, RightCircleOutlined } from '@ant-design/icons-vue';
 
-const guideSteps = [
+const { t } = useI18n();
+
+const guideSteps = computed(() => [
   {
-    title: 'Step 1: 輸入連線資訊',
-    description: '輸入資料庫連線字串 (Host, Port, User, Password, Database Name)，並點擊「掃描資料庫」。',
+    title: t('docs.guide_steps[0].title'),
+    description: t('docs.guide_steps[0].description'),
     image: '/guide-1.png'
   },
   {
-    title: 'Step 2: 掃描結果',
-    description: '系統會列出所有資料表與欄位，讓您檢視資料結構。',
+    title: t('docs.guide_steps[1].title'),
+    description: t('docs.guide_steps[1].description'),
     image: '/guide-2.png'
   },
   {
-    title: 'Step 3: 自動偵測',
-    description: '點擊「自動偵測機敏欄位」，系統將自動標記建議遮罩的欄位 (如姓名、電話、地址)。',
+    title: t('docs.guide_steps[2].title'),
+    description: t('docs.guide_steps[2].description'),
     image: '/guide-3.png'
   },
   {
-    title: 'Step 4: 準備執行',
-    description: '確認配置無誤後，您可以將設定儲存為腳本，或點擊「前往執行遮罩」進入執行頁面。',
+    title: t('docs.guide_steps[3].title'),
+    description: t('docs.guide_steps[3].description'),
     image: '/guide-4.png'
   },
   {
-    title: 'Step 5: 確認與執行',
-    description: '系統會再次顯示目標資料庫 Host 與即將套用的遮罩規則，請務必再次確認以免誤改正式環境。',
+    title: t('docs.guide_steps[4].title'),
+    description: t('docs.guide_steps[4].description'),
     image: '/guide-5.png'
   },
   {
-    title: 'Step 6: 執行結果',
-    description: '執行完成後，系統會顯示每個資料表的處理狀態與筆數。',
+    title: t('docs.guide_steps[5].title'),
+    description: t('docs.guide_steps[5].description'),
     image: '/guide-6.png'
   },
-];
+]);
 
-const features = [
-  { icon: '🔒', title: '自動偵測機敏欄位', description: '基於欄位名稱智能識別需要遮罩的資料，省去人工逐一檢查的時間。' },
-  { icon: '🎭', title: '真實感假資料', description: '產生符合台灣本地化的假資料（姓名、電話、地址等），保持資料可用性。' },
-  { icon: '🗄️', title: '多資料庫支援', description: '完整支援 PostgreSQL、MySQL、MariaDB、SQLite 等主流資料庫系統。' },
-  { icon: '🛡️', title: '安全模式', description: '提供多重確認機制與安全模式，就地覆寫前需要確認，避免誤操作。' },
-];
+const features = computed(() => [
+  { icon: '🔒', title: t('docs.features_list[0].title'), description: t('docs.features_list[0].description') },
+  { icon: '🎭', title: t('docs.features_list[1].title'), description: t('docs.features_list[1].description') },
+  { icon: '🗄️', title: t('docs.features_list[2].title'), description: t('docs.features_list[2].description') },
+  { icon: '🛡️', title: t('docs.features_list[3].title'), description: t('docs.features_list[3].description') },
+]);
 
-const quickStartSteps = [
-  { title: '掃描資料庫', description: '前往「掃描與配置」頁面，輸入來源資料庫的連線字串，點擊「掃描資料庫」。' },
-  { title: '偵測機敏欄位', description: '掃描完成後，點擊「自動偵測機敏欄位」。系統會根據欄位名稱自動建議合適的遮罩類型。' },
-  { title: '調整配置', description: '檢視自動偵測的結果，您可以手動勾選或取消欄位，並更改遮罩類型。也可以將當前配置儲存為「腳本」供日後重複使用。' },
-  { title: '執行遮罩', description: '確認無誤後，點擊「前往執行遮罩」，系統將直接複寫來源資料庫進行遮罩作業。' },
-];
+const quickStartSteps = computed(() => [
+  { title: t('docs.quick_start_steps[0].title'), description: t('docs.quick_start_steps[0].description') },
+  { title: t('docs.quick_start_steps[1].title'), description: t('docs.quick_start_steps[1].description') },
+  { title: t('docs.quick_start_steps[2].title'), description: t('docs.quick_start_steps[2].description') },
+  { title: t('docs.quick_start_steps[3].title'), description: t('docs.quick_start_steps[3].description') },
+]);
 
-const columns = [
-  { title: '遮罩類型', dataIndex: 'desc', key: 'desc', width: '25%' },
-  { title: '說明', dataIndex: 'type', key: 'type', width: '25%'}, // Swapped for better visual hierarchy? No, let's keep type as technical name maybe? Let's use desc as primary.
-  { title: '範例輸出', dataIndex: 'example', key: 'example', width: '50%' },
-];
+const columns = computed(() => [
+  { title: t('docs.mask_table.type'), dataIndex: 'desc', key: 'desc', width: '25%' },
+  { title: t('docs.mask_table.desc'), dataIndex: 'type', key: 'type', width: '25%'},
+  { title: t('docs.mask_table.example'), dataIndex: 'example', key: 'example', width: '50%' },
+]);
 
-const maskTypes = [
-  { type: 'chinese_name', desc: '中文姓名', example: '王小明、陳美玲' },
-  { type: 'english_name', desc: '英文姓名', example: 'John Smith' },
-  { type: 'tw_phone', desc: '台灣手機號碼', example: '0912-345-678' },
-  { type: 'tw_address', desc: '台灣地址', example: '台北市信義區忠孝東路100號' },
-  { type: 'email', desc: '電子郵件', example: 'user123@gmail.com' },
-  { type: 'tw_id', desc: '台灣身分證字號', example: 'A123456789' },
-  { type: 'credit_card', desc: '信用卡號', example: '4111-1111-1111-1111' },
-  { type: 'date', desc: '日期範圍', example: '1985-06-15' },
-  { type: 'hash', desc: 'SHA256 雜湊', example: 'a1b2c3d4...' },
-  { type: 'null', desc: '清空為 NULL', example: '-' },
-];
+const maskTypes = computed(() => [
+  { type: 'chinese_name', desc: t('docs.mask_types.chinese_name'), example: '王小明、陳美玲' },
+  { type: 'english_name', desc: t('docs.mask_types.english_name'), example: 'John Smith' },
+  { type: 'tw_phone', desc: t('docs.mask_types.tw_phone'), example: '0912-345-678' },
+  { type: 'tw_address', desc: t('docs.mask_types.tw_address'), example: '台北市信義區忠孝東路100號' },
+  { type: 'email', desc: t('docs.mask_types.email'), example: 'user123@gmail.com' },
+  { type: 'tw_id', desc: t('docs.mask_types.tw_id'), example: 'A123456789' },
+  { type: 'credit_card', desc: t('docs.mask_types.credit_card'), example: '4111-1111-1111-1111' },
+  { type: 'date', desc: t('docs.mask_types.date'), example: '1985-06-15' },
+  { type: 'hash', desc: t('docs.mask_types.hash'), example: 'a1b2c3d4...' },
+  { type: 'null', desc: t('docs.mask_types.null'), example: '-' },
+]);
 </script>
 
 <style scoped>
+
 /* Page Layout */
 .docs-page {
   background-color: var(--brand-light);

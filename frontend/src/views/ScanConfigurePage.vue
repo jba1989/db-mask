@@ -1,182 +1,213 @@
 <template>
   <div>
-    <a-card title="🔍 掃描與配置資料庫">
-      <!-- 步驟 1: 連線與掃描 -->
-      <a-space direction="vertical" style="width: 100%; margin-bottom: 24px;" size="large">
-        <a-alert
-          message="操作流程"
-          description="1️⃣ 輸入連線資訊 → 2️⃣ 掃描資料庫 → 3️⃣ (可選) 自動偵測機敏欄位 → 4️⃣ 手動調整 → 5️⃣ 執行遮罩"
-          type="info"
-          show-icon
-        />
+    <div class="mb-6">
+      <h1 class="text-2xl font-bold text-gray-800">{{ $t('scan.title') }}</h1>
+    </div>
 
-        <!-- 預設腳本選擇 -->
-        <a-select
-          v-model:value="selectedPresetId"
-          placeholder="💾 選擇預設腳本..."
-          style="width: 100%; margin-bottom: 12px;"
-          allowClear
-          @change="handleLoadPreset"
-        >
-          <a-select-option value="">不使用預設</a-select-option>
-          <a-select-option v-for="preset in presets" :key="preset.id" :value="preset.id">
-            {{ preset.system_name }} - {{ preset.scenario_name }}
-          </a-select-option>
-        </a-select>
+    <!-- 步驟說明 -->
+    <a-alert
+      :message="$t('scan.steps_alert.message')"
+      :description="$t('scan.steps_alert.description')"
+      type="info"
+      show-icon
+      class="mb-6"
+    />
 
-        <!-- 連線資訊表單 -->
-        <a-card size="small" title="資料庫連線資訊" :bordered="false" style="background-color: #f5f5f5; max-width: 500px; margin: 0 auto;">
-          <a-form layout="horizontal" :label-col="{ span: 8 }" :wrapper-col="{ span: 16 }" labelAlign="left">
-            <a-form-item label="Database Type" required>
-              <a-select v-model:value="dbType" placeholder="Select Type">
-                <a-select-option value="postgresql">PostgreSQL</a-select-option>
-                <a-select-option value="mysql">MySQL</a-select-option>
-                <a-select-option value="sqlite">SQLite</a-select-option>
-              </a-select>
+    <a-space direction="vertical" style="width: 100%; margin-bottom: 24px;" size="large">
+      <!-- 預設腳本選擇 -->
+      <div class="mb-6 flex justify-between items-center bg-gray-50 p-4 rounded border">
+        <div class="flex-1 mr-4">
+          <a-select
+            v-model:value="selectedPresetId"
+            style="width: 100%"
+            :placeholder="$t('scan.preset_placeholder')"
+            @change="handleLoadPreset"
+            allow-clear
+          >
+            <a-select-option value="">{{ $t('scan.preset_none') }}</a-select-option>
+            <a-select-option v-for="preset in presets" :key="preset.id" :value="preset.id">
+              {{ preset.system_name }} - {{ preset.scenario_name }}
+            </a-select-option>
+          </a-select>
+        </div>
+      </div>
+
+      <!-- 連線資訊表單 -->
+      <a-card :title="$t('scan.connection.title')" class="mb-6 shadow-sm" style="max-width: 500px; margin: 0 auto; background-color: #f5f5f5;">
+        <a-form layout="horizontal" :label-col="{ span: 8 }" :wrapper-col="{ span: 16 }" labelAlign="left">
+          <!-- DB Type -->
+          <a-form-item :label="$t('scan.connection.type_label')">
+            <a-select v-model:value="dbType">
+              <a-select-option value="postgresql">PostgreSQL</a-select-option>
+              <a-select-option value="mysql">MySQL</a-select-option>
+              <a-select-option value="sqlite">SQLite</a-select-option>
+            </a-select>
+          </a-form-item>
+
+          <template v-if="dbType === 'sqlite'">
+            <a-form-item :label="$t('scan.connection.file_label')" :help="$t('scan.connection.file_help')">
+              <div class="flex items-center gap-2">
+                <input
+                  type="file"
+                  ref="fileInput"
+                  accept=".db,.sqlite,.sqlite3"
+                  class="hidden"
+                  @change="handleFileUpload"
+                />
+                <a-button @click="triggerFileUpload" :loading="uploadingSqlite">
+                  <template #icon><UploadOutlined /></template>
+                  {{ sqliteToken ? $t('scan.connection.reupload_btn') : $t('scan.connection.upload_btn') }}
+                </a-button>
+                <span v-if="sqliteFileName" class="text-gray-600">
+                  <CheckCircleOutlined class="text-green-500" /> {{ sqliteFileName }} ({{ $t('scan.connection.uploaded') }})
+                </span>
+              </div>
+            </a-form-item>
+          </template>
+
+          <template v-else>
+            <!-- Host -->
+            <a-form-item :label="$t('scan.connection.host_label')">
+              <a-input v-model:value="dbHost" placeholder="localhost" />
             </a-form-item>
 
-            <template v-if="dbType === 'sqlite'">
-               <a-form-item label="Database File" required help="請上傳 SQLite 資料庫檔案 (最大 250MB)">
-                 <div style="display: flex; gap: 8px;">
-                   <a-upload
-                     :before-upload="handleSqliteUpload"
-                     :show-upload-list="false"
-                     accept=".db,.sqlite,.sqlite3"
-                   >
-                     <a-button :loading="uploadingSqlite">
-                       <template #icon><UploadOutlined /></template>
-                       {{ dbFilePath ? '重新上傳' : '上傳檔案' }}
-                     </a-button>
-                   </a-upload>
-                   <span v-if="dbFilePath" style="line-height: 32px; color: #52c41a;">
-                     <CheckCircleOutlined /> 已上傳: {{ sqliteFileName }}
-                   </span>
-                 </div>
-               </a-form-item>
-            </template>
-
-            <template v-else>
-              <a-form-item label="Host" required>
-                <a-input v-model:value="dbHost" placeholder="localhost" />
-              </a-form-item>
-
-              <a-form-item label="Port" required>
-                <a-input-number v-model:value="dbPort" style="width: 100%;" :min="1" :max="65535" />
-              </a-form-item>
-
-              <a-form-item label="DB User" required>
-                <a-input v-model:value="dbUser" placeholder="User" />
-              </a-form-item>
-
-              <a-form-item label="DB Password">
-                <a-input-password v-model:value="dbPassword" placeholder="Password" />
-              </a-form-item>
-
-              <a-form-item label="Database Name" required>
-                <a-input v-model:value="dbName" placeholder="Database Name" @pressEnter="handleScan" />
-              </a-form-item>
-            </template>
-
-            <a-form-item :wrapper-col="{ span: 24 }" style="text-align: right; margin-bottom: 0;">
-               <a-button type="primary" @click="handleScan" :loading="scanning" style="width: 150px;">
-                 <template #icon><ScanOutlined /></template>
-                 掃描資料庫
-               </a-button>
+            <a-form-item :label="$t('scan.connection.port_label')">
+              <a-input-number v-model:value="dbPort" class="w-full" />
             </a-form-item>
-          </a-form>
-        </a-card>
 
-      </a-space>
+            <!-- DB User -->
+            <a-form-item :label="$t('scan.connection.user_label')">
+              <a-input v-model:value="dbUser" />
+            </a-form-item>
+
+            <!-- DB Password -->
+            <a-form-item :label="$t('scan.connection.password_label')">
+              <a-input-password v-model:value="dbPassword" />
+            </a-form-item>
+
+            <!-- Database Name -->
+            <a-form-item :label="$t('scan.connection.db_name_label')">
+              <a-input v-model:value="dbName" />
+            </a-form-item>
+          </template>
+
+          <a-form-item :wrapper-col="{ span: 24 }" style="text-align: right; margin-bottom: 0;">
+             <a-button type="primary" @click="handleScan" :loading="scanning" style="width: 150px;">
+               <template #icon><ScanOutlined /></template>
+               {{ $t('scan.connection.scan_btn') }}
+             </a-button>
+          </a-form-item>
+        </a-form>
+      </a-card>
 
       <!-- 步驟 2 & 3 & 4: 顯示掃描結果 + 偵測 + 手動調整 -->
       <div v-if="columns.length > 0">
         <a-divider />
 
         <!-- 工具列 -->
-        <a-space style="margin-bottom: 16px;" wrap>
-          <a-button type="primary" @click="handleDetect" :loading="detecting">
+        <div class="mb-4 flex flex-wrap gap-2 items-center">
+          <!-- 自動偵測 -->
+          <a-button @click="handleDetect" :loading="detecting">
             <template #icon><BulbOutlined /></template>
-            自動偵測機敏欄位
+            {{ $t('scan.toolbar.detect_btn') }}
           </a-button>
-          <a-button @click="handleSelectAll">全選</a-button>
-          <a-button @click="handleDeselectAll">全不選</a-button>
-          <a-dropdown v-if="selectedRowKeys.length > 0">
-            <a-button>
-              批次設定遮罩類型 ({{ selectedRowKeys.length }} 項) <DownOutlined />
-            </a-button>
+
+          <a-divider type="vertical" />
+
+          <!-- 全選/全不選 -->
+          <a-button size="small" @click="handleSelectAll">{{ $t('scan.toolbar.select_all') }}</a-button>
+          <a-button size="small" @click="handleDeselectAll">{{ $t('scan.toolbar.deselect_all') }}</a-button>
+
+          <a-divider type="vertical" />
+
+          <!-- 批次設定 -->
+          <a-dropdown>
             <template #overlay>
               <a-menu @click="handleBatchMaskType">
                 <a-menu-item v-for="type in maskTypes" :key="type.type">
-                  {{ type.type }}
+                  {{ $t(`scan.mask_types.${type.type}`) }}
                 </a-menu-item>
               </a-menu>
             </template>
+            <a-button>
+              {{ $t('scan.toolbar.batch_set') }} <DownOutlined />
+            </a-button>
           </a-dropdown>
-  <a-input-search
+
+          <div class="flex-grow"></div>
+
+          <!-- 搜尋與篩選 -->
+          <a-input-search
             v-model:value="searchText"
-            placeholder="搜尋欄位名稱"
-            style="width: 200px;"
+            :placeholder="$t('scan.toolbar.search_placeholder')"
+            style="width: 200px"
           />
+          <!-- 篩選資料表 -->
           <a-select
             v-model:value="filterTable"
             mode="multiple"
-            placeholder="篩選資料表"
             style="min-width: 200px; max-width: 400px;"
-            :max-tag-count="2"
-            allowClear
+            :placeholder="$t('scan.toolbar.filter_table')"
+            allow-clear
+            :max-tag-count="1"
           >
             <a-select-option v-for="table in uniqueTables" :key="table" :value="table">
               {{ table }}
             </a-select-option>
           </a-select>
+
+          <!-- 篩選 Schema (僅 PostgreSQL) -->
           <a-select
             v-if="dbType === 'postgresql'"
             v-model:value="filterSchema"
-            placeholder="篩選 Schema"
-            style="width: 150px;"
-            allowClear
+            style="width: 150px"
+            :placeholder="$t('scan.toolbar.filter_schema')"
+            allow-clear
           >
-            <a-select-option value="">全部 Schema</a-select-option>
-            <a-select-option v-for="schema in uniqueSchemas" :key="schema" :value="schema">
-              {{ schema }}
-            </a-select-option>
+            <a-select-option value="">{{ $t('scan.toolbar.status_all') }}</a-select-option>
+            <a-select-option v-for="sc in uniqueSchemas" :key="sc" :value="sc">{{ sc }}</a-select-option>
           </a-select>
+
+          <!-- 篩選資料類型 -->
           <a-select
             v-model:value="filterDataType"
-            placeholder="篩選資料類型"
-            style="width: 150px;"
-            allowClear
+            style="width: 150px"
+            :placeholder="$t('scan.toolbar.filter_type')"
+            allow-clear
           >
-            <a-select-option value="">全部類型</a-select-option>
-            <a-select-option v-for="dt in uniqueDataTypes" :key="dt" :value="dt">
-              {{ dt }}
-            </a-select-option>
+            <a-select-option value="">{{ $t('scan.toolbar.status_all') }}</a-select-option>
+            <a-select-option v-for="dt in uniqueDataTypes" :key="dt" :value="dt">{{ dt }}</a-select-option>
           </a-select>
+
+          <!-- 篩選勾選狀態 -->
           <a-select
             v-model:value="filterSelection"
-            placeholder="篩選勾選狀態"
-            style="width: 150px;"
+            style="width: 150px"
+            :placeholder="$t('scan.toolbar.filter_status')"
           >
-            <a-select-option value="all">全部狀態</a-select-option>
-            <a-select-option value="selected">已勾選</a-select-option>
-            <a-select-option value="unselected">未勾選</a-select-option>
+            <a-select-option value="all">{{ $t('scan.toolbar.status_all') }}</a-select-option>
+            <a-select-option value="selected">{{ $t('scan.toolbar.status_selected') }}</a-select-option>
+            <a-select-option value="unselected">{{ $t('scan.toolbar.status_unselected') }}</a-select-option>
           </a-select>
+
+          <a-divider type="vertical" />
+
           <a-button @click="handleImportConfig">
             <template #icon><UploadOutlined /></template>
-            匯入配置
+            {{ $t('scan.toolbar.import_btn') }}
           </a-button>
           <a-button @click="handleExportConfig">
             <template #icon><DownloadOutlined /></template>
-            匯出配置
+            {{ $t('scan.toolbar.export_btn') }}
           </a-button>
-          <input
+           <input
             ref="fileInput"
             type="file"
             accept=".json"
             style="display: none;"
             @change="handleFileImport"
           />
-        </a-space>
+        </div>
 
         <!-- 表格 -->
         <a-table
@@ -184,59 +215,52 @@
           :columns="tableColumns"
           :data-source="filteredColumns"
           :pagination="{ pageSize: 20 }"
-          :row-key="(record: ColumnWithMask) => `${record.table}.${record.column}`"
+          :row-key="(record: any) => `${record.table}.${record.column}`"
           bordered
         >
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'maskType'">
               <a-select
                 v-model:value="record.maskType"
-                placeholder="選擇遮罩類型"
-                style="width: 100%;"
-                :disabled="!record.isSelected"
+                style="width: 100%"
+                :placeholder="$t('scan.table.select_mask_placeholder')"
                 @change="onMaskTypeChange(record)"
+                :disabled="!record.isSelected"
               >
-                <a-select-option value="">不遮罩</a-select-option>
+                <a-select-option :value="null">{{ $t('scan.table.no_mask') }}</a-select-option>
                 <a-select-option v-for="type in maskTypes" :key="type.type" :value="type.type">
-                  {{ type.type }} - {{ type.description }}
+                  {{ $t(`scan.mask_types.${type.type}`) }}
                 </a-select-option>
               </a-select>
             </template>
-            <template v-if="column.key === 'status'">
-              <a-tag v-if="record.isAutoDetected" color="green">已偵測</a-tag>
-              <a-tag v-else-if="record.maskType && !record.isAutoDetected" color="blue">手動設定</a-tag>
-              <a-tag v-else color="default">未設定</a-tag>
+            <template v-else-if="column.key === 'status'">
+               <a-tag v-if="record.isAutoDetected" color="blue">{{ $t('scan.table.status_detected') }}</a-tag>
+               <a-tag v-else-if="record.maskType" color="green">{{ $t('scan.table.status_manual') }}</a-tag>
+               <a-tag v-else color="default">{{ $t('scan.table.status_unset') }}</a-tag>
             </template>
           </template>
         </a-table>
 
-        <!-- 底部操作 -->
-        <a-divider />
-        <a-space>
-          <a-button
-            type="primary"
-            size="large"
-            @click="handleProceedToExecute"
-            :disabled="selectedRowKeys.length === 0"
-          >
-            <template #icon><PlayCircleOutlined /></template>
-            前往執行遮罩 ({{ selectedRowKeys.length }} 條規則)
-          </a-button>
+        <!-- 底部動作 -->
+        <div class="mt-4 flex justify-end gap-2">
           <a-button @click="handleSaveConfig">
             <template #icon><SaveOutlined /></template>
-            儲存為私人腳本
+            {{ $t('scan.actions.save_private_btn') }}
           </a-button>
           <a-button @click="handleLoadSavedConfig">
             <template #icon><UploadOutlined /></template>
-            載入私人腳本
+            {{ $t('scan.actions.load_private_btn') }}
           </a-button>
-          <a-button @click="showSavePresetModal" type="dashed">
+          <a-button @click="showSavePresetModal">
             <template #icon><SaveOutlined /></template>
-            儲存為共用腳本
+            {{ $t('scan.actions.save_shared_btn') }}
           </a-button>
-        </a-space>
+          <a-button type="primary" @click="handleProceedToExecute" size="large" :disabled="selectedRowKeys.length === 0">
+            {{ $t('scan.actions.execute_btn') }} <PlayCircleOutlined />
+          </a-button>
+        </div>
       </div>
-    </a-card>
+    </a-space>
 
     <!-- 儲存共用腳本 Modal -->
     <a-modal
@@ -270,9 +294,9 @@ import {
   SaveOutlined,
   DownloadOutlined,
   UploadOutlined,
-  FolderOpenOutlined,
   CheckCircleOutlined,
 } from '@ant-design/icons-vue';
+import { useI18n } from 'vue-i18n';
 import { api } from '@/api';
 import type { ColumnWithMask, MaskType, MaskRule, ScriptPreset } from '@/types';
 
@@ -286,9 +310,24 @@ const dbUser = ref('');
 const dbPassword = ref('');
 const dbName = ref('');
 const dbFilePath = ref('');
-const sqliteToken = ref('');
+const sqliteToken = ref<string>('');
+const { t } = useI18n();
 const sqliteFileName = ref('');
 const uploadingSqlite = ref(false);
+
+const triggerFileUpload = () => {
+  fileInput.value?.click();
+};
+
+const handleFileUpload = (event: Event) => {
+  const target = event.target as HTMLInputElement;
+  const file = target.files?.[0];
+  if (file) {
+    handleSqliteUpload(file);
+  }
+  // Clear input
+  target.value = '';
+};
 
 // const connectionString = ref(''); // computed from fields
 const scanning = ref(false);
@@ -313,13 +352,14 @@ const savePresetForm = reactive({
 });
 
 // 表格列定義
-const tableColumns = [
-  { title: '資料表', dataIndex: 'table', key: 'table', width: 200 },
-  { title: '欄位名稱', dataIndex: 'column', key: 'column', width: 200 },
-  { title: '資料類型', dataIndex: 'dataType', key: 'dataType', width: 150 },
-  { title: '遮罩類型', key: 'maskType', width: 300 },
-  { title: '狀態', key: 'status', width: 100 },
-];
+// 表格列定義
+const tableColumns = computed(() => [
+  { title: t('scan.table.table'), dataIndex: 'table', key: 'table', width: 200 },
+  { title: t('scan.table.column'), dataIndex: 'column', key: 'column', width: 200 },
+  { title: t('scan.table.data_type'), dataIndex: 'dataType', key: 'dataType', width: 150 },
+  { title: t('scan.table.mask_type'), key: 'maskType', width: 300 },
+  { title: t('scan.table.status'), key: 'status', width: 100 },
+]);
 
 // 計算屬性：唯一資料類型
 const uniqueDataTypes = computed(() => {
@@ -440,7 +480,7 @@ const handleSqliteUpload = async (file: File) => {
   // 檢查檔案大小 (250MB)
   const isLt250M = file.size / 1024 / 1024 < 250;
   if (!isLt250M) {
-    message.error('檔案大小不能超過 250MB!');
+    message.error(t('scan.messages.file_size_error'));
     return false;
   }
 
@@ -464,7 +504,7 @@ const handleSqliteUpload = async (file: File) => {
      }
 
      if (!isValid) {
-         message.error('非有效的 SQLite 資料庫檔案!');
+         message.error(t('scan.messages.invalid_sqlite'));
          return false;
      }
 
@@ -480,9 +520,9 @@ const handleSqliteUpload = async (file: File) => {
     sqliteToken.value = response.token;
     dbFilePath.value = response.path;
     sqliteFileName.value = file.name;
-    message.success('上傳成功');
+    message.success(t('scan.messages.upload_success'));
   } catch (error) {
-    message.error('上傳失敗');
+    message.error(t('scan.messages.upload_fail'));
     console.error(error);
   } finally {
     uploadingSqlite.value = false;
@@ -514,7 +554,7 @@ const loadMaskTypes = async () => {
 // 掃描資料庫
 const handleScan = async () => {
   if (!connectionString.value) {
-    message.warning('請填寫完整的連線資訊');
+    message.warning(t('scan.messages.scan_fail'));
     return;
   }
 
@@ -537,7 +577,7 @@ const handleScan = async () => {
     });
 
     columns.value = allColumns;
-    message.success(`掃描完成，共 ${allColumns.length} 個欄位`);
+    message.success(t('scan.messages.scan_success', { count: allColumns.length }));
 
     // 檢查是否有待套用的規則
     const pendingRules = localStorage.getItem('pendingMaskingRules');
@@ -546,7 +586,7 @@ const handleScan = async () => {
         const rules = JSON.parse(pendingRules);
         applyRulesToColumns(rules);
         localStorage.removeItem('pendingMaskingRules');
-        message.info('已自動套用之前載入的配置');
+        message.info(t('scan.messages.apply_pending'));
       } catch (error) {
         console.error('套用待處理規則失敗:', error);
       }
@@ -556,14 +596,14 @@ const handleScan = async () => {
         const preset = presets.value.find(p => p.id === selectedPresetId.value);
         if (preset) {
           applyRulesToColumns(preset.rules);
-          message.info('已自動套用共用腳本的遮罩規則');
+          message.info(t('scan.messages.apply_shared'));
         }
       } catch (error) {
         console.error('套用共用腳本規則失敗:', error);
       }
     }
   } catch (error) {
-    message.error('掃描失敗，請檢查連線資訊');
+    message.error(t('scan.messages.scan_fail'));
   } finally {
     scanning.value = false;
   }
@@ -572,7 +612,7 @@ const handleScan = async () => {
 // 自動偵測機敏欄位
 const handleDetect = async () => {
   if (!connectionString.value) {
-    message.warning('請先掃描資料庫');
+    message.warning(t('scan.messages.detect_warning'));
     return;
   }
 
@@ -591,9 +631,9 @@ const handleDetect = async () => {
       }
     });
 
-    message.success(`偵測完成，建議遮罩 ${result.sensitive_fields.length} 個欄位`);
+    message.success(t('scan.messages.detect_success', { count: result.sensitive_fields.length }));
   } catch (error) {
-    message.error('偵測失敗');
+    message.error(t('scan.messages.detect_fail'));
   } finally {
     detecting.value = false;
   }
@@ -622,7 +662,7 @@ const handleBatchMaskType = ({ key }: { key: string }) => {
       col.isAutoDetected = false;
     }
   });
-  message.success(`已批次設定 ${selectedRowKeys.value.length} 個欄位`);
+  message.success(t('scan.messages.batch_success', { count: selectedRowKeys.value.length }));
 };
 
 // 表格選擇變化
@@ -656,20 +696,20 @@ const handleFileImport = async (event: Event) => {
     const config = JSON.parse(text);
 
     if (!config.rules || !Array.isArray(config.rules)) {
-      message.error('配置檔格式錯誤：缺少 rules 陣列');
+      message.error(t('scan.messages.config_format_error'));
       return;
     }
 
     // 如果還沒掃描，先載入規則到 localStorage
     if (columns.value.length === 0) {
       localStorage.setItem('pendingMaskingRules', JSON.stringify(config.rules));
-      message.success(`已載入配置（${config.rules.length} 條規則），請先掃描資料庫`);
+      message.success(t('scan.messages.load_config_success', { count: config.rules.length }));
       return;
     }
 
     // 已掃描，直接套用規則
     applyRulesToColumns(config.rules);
-    message.success(`已套用 ${config.rules.length} 條規則`);
+    message.success(t('scan.messages.apply_config_success', { count: config.rules.length }));
   } catch (error) {
     message.error('讀取配置檔失敗：' + (error as Error).message);
   } finally {
@@ -695,7 +735,7 @@ const applyRulesToColumns = (rules: any[]) => {
   });
 
   if (appliedCount < rules.length) {
-    message.warning(`已套用 ${appliedCount}/${rules.length} 條規則（部分欄位不存在）`);
+    message.warning(t('scan.messages.apply_partial_warning', { applied: appliedCount, total: rules.length }));
   }
 };
 
@@ -718,7 +758,7 @@ const handleExportConfig = () => {
   a.download = 'masking-config.json';
   a.click();
   URL.revokeObjectURL(url);
-  message.success('配置已匯出');
+  message.success(t('scan.messages.export_success'));
 };
 
 // 儲存配置
@@ -733,28 +773,28 @@ const handleSaveConfig = () => {
     }));
 
   localStorage.setItem('maskingRules', JSON.stringify(rules));
-  message.success('私人腳本已儲存');
+  message.success(t('scan.messages.save_private_success'));
 };
 
 // 載入暫存配置
 const handleLoadSavedConfig = () => {
   const savedRules = localStorage.getItem('maskingRules');
   if (!savedRules) {
-    message.info('沒有找到私人腳本');
+    message.info(t('scan.messages.no_private_script'));
     return;
   }
 
   try {
     const rules = JSON.parse(savedRules);
     if (!Array.isArray(rules)) {
-      message.error('私人腳本格式錯誤');
+      message.error(t('scan.messages.private_script_error'));
       return;
     }
 
     applyRulesToColumns(rules);
-    message.success(`已載入 ${rules.length} 條私人腳本規則`);
+    message.success(t('scan.messages.load_private_success', { count: rules.length }));
   } catch (error) {
-    message.error('載入私人腳本失敗');
+    message.error(t('scan.messages.load_private_fail'));
   }
 };
 
@@ -770,7 +810,7 @@ const handleProceedToExecute = () => {
     }));
 
   if (rules.length === 0) {
-    message.warning('請至少選擇一個欄位並設定遮罩類型');
+    message.warning(t('scan.messages.select_warning'));
     return;
   }
 
@@ -810,19 +850,19 @@ const handleLoadPreset = async (presetId: string | undefined) => {
        parseConnectionString(preset.source_connection);
     }
 
-    message.success(`已載入共用腳本: ${preset.system_name} - ${preset.scenario_name}`);
+    message.success(t('scan.messages.load_shared_success', { system: preset.system_name, scenario: preset.scenario_name }));
 
     // 如果已經掃描過，立即套用規則
     if (columns.value.length > 0) {
       applyRulesToColumns(preset.rules);
-      message.info('已套用共用腳本的遮罩規則');
+      message.info(t('scan.messages.apply_shared'));
     } else {
       // 尚未掃描，將規則暫存到 localStorage，掃描後自動套用
       localStorage.setItem('pendingMaskingRules', JSON.stringify(preset.rules));
-      message.info('共用腳本已載入，掃描後將自動套用規則');
+      message.info(t('scan.messages.shared_loaded_pending'));
     }
   } catch (error) {
-    message.error('載入共用腳本失敗');
+    message.error(t('scan.messages.load_shared_fail'));
   }
 };
 
@@ -837,7 +877,7 @@ const showSavePresetModal = () => {
 // 確認儲存預設
 const handleSavePresetConfirm = () => {
   if (!savePresetForm.systemName || !savePresetForm.scenarioName) {
-    message.warning('請輸入系統名稱與情境名稱');
+    message.warning(t('scan.messages.save_shared_warning'));
     return;
   }
 
@@ -857,7 +897,7 @@ const handleSaveAsPreset = async (systemName: string, scenarioName: string) => {
     }));
 
   if (rules.length === 0) {
-    message.warning('請至少選擇一個欄位並設定遮罩類型');
+    message.warning(t('scan.messages.select_warning'));
     return;
   }
 
@@ -869,10 +909,10 @@ const handleSaveAsPreset = async (systemName: string, scenarioName: string) => {
       in_place: false,
       rules,
     });
-    message.success('共用腳本已儲存');
+    message.success(t('scan.messages.save_shared_success'));
     loadPresets(); // 重新載入列表
   } catch (error) {
-    message.error('儲存共用腳本失敗');
+    message.error(t('scan.messages.save_shared_fail'));
   }
 };
 

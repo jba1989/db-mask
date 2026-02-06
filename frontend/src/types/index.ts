@@ -50,6 +50,8 @@ export interface MaskRequest {
 }
 
 export interface MaskResult {
+  success?: boolean;
+  message?: string;
   total_rows_processed: number;
   execution_time_ms: number;
   masked_tables_count: number;

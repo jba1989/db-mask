@@ -14,32 +14,33 @@
           <template #icon>
             <DashboardOutlined />
           </template>
-          <span>儀表板</span>
+          <span>{{ $t('app.dashboard') }}</span>
         </a-menu-item>
         <a-menu-item key="/scan-configure">
           <template #icon>
             <ScanOutlined />
           </template>
-          <span>掃描與配置</span>
+          <span>{{ $t('app.scan_configure') }}</span>
         </a-menu-item>
 
         <a-menu-item key="/docs">
           <template #icon>
             <ReadOutlined />
           </template>
-          <span>使用說明</span>
+          <span>{{ $t('app.docs') }}</span>
         </a-menu-item>
       </a-menu>
     </a-layout-sider>
     <a-layout>
-      <a-layout-header style="background: #fff; padding: 0 24px; display: flex; align-items: center;">
-        <h1 style="margin: 0; font-size: 20px; color: #1890ff;">🔒 DB-Mask 資料庫遮罩系統</h1>
+      <a-layout-header style="background: #fff; padding: 0 24px; display: flex; align-items: center; justify-content: space-between;">
+        <h1 style="margin: 0; font-size: 20px; color: #1890ff;">🔒 {{ $t('app.title') }}</h1>
+        <LanguageSwitcher />
       </a-layout-header>
       <a-layout-content style="margin: 24px 16px; padding: 24px; background: #fff;">
         <router-view />
       </a-layout-content>
       <a-layout-footer style="text-align: center;">
-        DB-Mask ©2026 Created by CL
+        {{ $t('app.footer') }}
       </a-layout-footer>
     </a-layout>
   </a-layout>
@@ -49,6 +50,7 @@
 import { ref } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { DashboardOutlined, ScanOutlined, ReadOutlined } from '@ant-design/icons-vue';
+import LanguageSwitcher from './components/LanguageSwitcher.vue';
 
 const router = useRouter();
 const route = useRoute();

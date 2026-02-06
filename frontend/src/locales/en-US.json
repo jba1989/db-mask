@@ -1,0 +1,236 @@
+{
+  "app": {
+    "title": "DB-Mask Database Masking System",
+    "dashboard": "Dashboard",
+    "scan_configure": "Scan & Configure",
+    "docs": "Documentation",
+    "footer": "DB-Mask ©2026 Created by CL"
+  },
+  "docs": {
+    "hero": {
+      "title": "User Documentation",
+      "subtitle": "Quick Start Guide & Feature Details"
+    },
+    "sections": {
+      "guide": "Operation Guide",
+      "features": "System Features",
+      "quick_start": "Quick Start",
+      "mask_types": "Supported Mask Types"
+    },
+    "warning": {
+      "title": "Warning",
+      "text": "Please backup your original data before masking! Data cannot be recovered after overwriting."
+    },
+    "guide_steps": [
+      {
+        "title": "Step 1: Connection Info",
+        "description": "Enter database connection string (Host, Port, User, Password, Database Name), and click 'Scan Database'."
+      },
+      {
+        "title": "Step 2: Scan Results",
+        "description": "The system will list all tables and columns for you to review the data structure."
+      },
+      {
+        "title": "Step 3: Auto Detect",
+        "description": "Click 'Auto Detect Sensitive Fields', the system will automatically mark suggested fields for masking (e.g., Name, Phone, Address)."
+      },
+      {
+        "title": "Step 4: Prepare Execution",
+        "description": "After confirming the configuration, you can save settings as a script, or click 'Go to Execute Masking' to enter the execution page."
+      },
+      {
+        "title": "Step 5: Confirm & Execute",
+        "description": "The system will display the target database Host and masking rules again. Please confirm again to avoid accidental changes to the production environment."
+      },
+      {
+        "title": "Step 6: Execution Results",
+        "description": "After execution is complete, the system will display the processing status and count for each table."
+      }
+    ],
+    "features_list": [
+      {
+        "title": "Auto Detect Sensitive Fields",
+        "description": "Intelligently identifies data needing masking based on column names, saving manual inspection time."
+      },
+      {
+        "title": "Realistic Fake Data",
+        "description": "Generates fake data consistent with local formats (Name, Phone, Address, etc.) to maintain data usability."
+      },
+      {
+        "title": "Multi-Database Support",
+        "description": "Full support for mainstream database systems like PostgreSQL, MySQL, MariaDB, SQLite."
+      },
+      {
+        "title": "Safe Mode",
+        "description": "Provides multiple confirmation mechanisms and safe mode. Confirmation is required before in-place overwriting to avoid accidental operations."
+      }
+    ],
+    "quick_start_steps": [
+      {
+        "title": "Scan Database",
+        "description": "Go to 'Scan & Configure' page, enter the source database connection string, and click 'Scan Database'."
+      },
+      {
+        "title": "Detect Sensitive Fields",
+        "description": "After scanning is complete, click 'Auto Detect Sensitive Fields'. The system will automatically suggest suitable masking types based on column names."
+      },
+      {
+        "title": "Adjust Configuration",
+        "description": "Review the auto-detected results. You can manually check or uncheck columns and change masking types. You can also save the current configuration as a 'Script' for future reuse."
+      },
+      {
+        "title": "Execute Masking",
+        "description": "After confirmation, click 'Go to Execute Masking'. The system will directly overwrite the source database to perform masking operations."
+      }
+    ],
+    "mask_table": {
+      "type": "Mask Type",
+      "desc": "Description",
+      "example": "Example Output"
+    },
+    "mask_types": {
+      "chinese_name": "Chinese Name",
+      "english_name": "English Name",
+      "tw_phone": "TW Phone Number",
+      "tw_address": "TW Address",
+      "email": "Email",
+      "tw_id": "TW ID Number",
+      "credit_card": "Credit Card Number",
+      "date": "Date Range",
+      "hash": "SHA256 Hash",
+      "null": "Set to NULL"
+    }
+  },
+  "dashboard": {
+    "hero": {
+      "title": "DB-Mask Database Masking System",
+      "subtitle": "Protect sensitive data, ensure development and testing security"
+    },
+    "features": {
+      "scan": {
+        "title": "Auto Scan",
+        "desc": "Intelligently identify sensitive personal data fields in the database"
+      },
+      "rules": {
+        "title": "Multiple Masking Rules",
+        "desc": "Provide masking rules compatible with Taiwan localization such as Names, Phones, Addresses"
+      },
+      "db_support": {
+        "title": "Multi-Database Support",
+        "desc": "Support mainstream databases like PostgreSQL, MySQL, SQLite"
+      }
+    },
+    "cta": {
+      "start": "Get Started",
+      "docs": "View Documentation"
+    }
+  },
+  "scan": {
+    "title": "Scan & Configure Database",
+    "steps_alert": {
+      "message": "Operation Flow",
+      "description": "1️⃣ Enter Connection Info → 2️⃣ Scan Database → 3️⃣ (Optional) Auto Detect Sensitive Fields → 4️⃣ Manual Adjustment → 5️⃣ Execute Masking"
+    },
+    "preset_placeholder": "💾 Select Preset Script...",
+    "preset_none": "No Preset",
+    "connection": {
+      "title": "Database Connection Info",
+      "type_label": "Database Type",
+      "file_label": "Database File",
+      "file_help": "Please upload SQLite database file (Max 250MB)",
+      "upload_btn": "Upload File",
+      "reupload_btn": "Re-upload",
+      "uploaded": "Uploaded",
+      "host_label": "Host",
+      "port_label": "Port",
+      "user_label": "DB User",
+      "password_label": "DB Password",
+      "db_name_label": "Database Name",
+      "scan_btn": "Scan Database"
+    },
+    "toolbar": {
+      "detect_btn": "Auto Detect Sensitive Fields",
+      "select_all": "Select All",
+      "deselect_all": "Deselect All",
+      "batch_set": "Batch Set Mask Type",
+      "search_placeholder": "Search Column Name",
+      "filter_table": "Filter Table",
+      "filter_schema": "Filter Schema",
+      "filter_type": "Filter Data Type",
+      "filter_status": "Filter Status",
+      "status_all": "All Status",
+      "status_selected": "Selected",
+      "status_unselected": "Unselected",
+      "import_btn": "Import Config",
+      "export_btn": "Export Config"
+    },
+    "table": {
+      "table": "Table",
+      "column": "Column Name",
+      "data_type": "Data Type",
+      "mask_type": "Mask Type",
+      "status": "Status",
+      "select_mask_placeholder": "Select Mask Type",
+      "no_mask": "No Mask",
+      "status_detected": "Detected",
+      "status_manual": "Manual",
+      "status_unset": "Unset"
+    },
+    "actions": {
+      "execute_btn": "Go to Execute Masking",
+      "save_private_btn": "Save as Private Script",
+      "load_private_btn": "Load Private Script",
+      "save_shared_btn": "Save as Shared Script"
+    },
+    "modals": {
+      "save_shared_title": "Save as Shared Script",
+      "system_name": "System Name",
+      "scenario_name": "Scenario Name",
+      "save": "Save",
+      "cancel": "Cancel"
+    },
+    "messages": {
+      "file_size_error": "File size cannot exceed 250MB!",
+      "invalid_sqlite": "Invalid SQLite database file!",
+      "upload_success": "Upload success",
+      "upload_fail": "Upload failed",
+      "scan_success": "Scan complete, total {count} columns",
+      "apply_pending": "Automatically applied previously loaded configuration",
+      "apply_shared": "Automatically applied masking rules from shared script",
+      "scan_fail": "Scan failed, please check connection info",
+      "detect_warning": "Please scan database first",
+      "detect_success": "Detection complete, suggested masking {count} fields",
+      "detect_fail": "Detection failed",
+      "batch_success": "Batch set {count} fields",
+      "config_format_error": "Config file format error: missing rules array",
+      "load_config_success": "Loaded config ({count} rules), please scan database first",
+      "apply_config_success": "Applied {count} rules",
+      "apply_partial_warning": "Applied {applied}/{total} rules (some fields not found)",
+      "export_success": "Config exported",
+      "save_private_success": "Private script saved",
+      "no_private_script": "No private script found",
+      "private_script_error": "Private script format error",
+      "load_private_success": "Loaded {count} private script rules",
+      "load_private_fail": "Failed to load private script",
+      "select_warning": "Please select at least one field and set mask type",
+      "load_shared_success": "Loaded shared script: {system} - {scenario}",
+      "save_shared_warning": "Please enter system name and scenario name",
+      "save_shared_success": "Shared script saved",
+      "save_shared_fail": "Failed to save shared script",
+      "load_shared_fail": "Failed to load shared script",
+      "shared_loaded_pending": "Shared script loaded, rules will be applied after scan"
+    },
+    "mask_types": {
+      "chinese_name": "Chinese Name",
+      "english_name": "English Name",
+      "tw_phone": "TW Mobile Phone",
+      "tw_address": "TW Address",
+      "email": "Email",
+      "tw_id": "TW ID Number",
+      "credit_card": "Credit Card",
+      "date": "Date Range",
+      "hash": "SHA256 Hash",
+      "null": "Set to NULL"
+    }
+  }
+}

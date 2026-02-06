@@ -1,0 +1,236 @@
+{
+  "app": {
+    "title": "DB-Mask 資料庫遮罩系統",
+    "dashboard": "儀表板",
+    "scan_configure": "掃描與配置",
+    "docs": "使用說明",
+    "footer": "DB-Mask ©2026 Created by CL"
+  },
+  "docs": {
+    "hero": {
+      "title": "使用說明文件",
+      "subtitle": "快速上手指南與詳細功能介紹"
+    },
+    "sections": {
+      "guide": "操作流程圖解",
+      "features": "系統特色",
+      "quick_start": "快速開始",
+      "mask_types": "支援的遮罩類型"
+    },
+    "warning": {
+      "title": "注意事項",
+      "text": "執行遮罩前請務必備份原始資料！覆寫後資料將無法復原。"
+    },
+    "guide_steps": [
+      {
+        "title": "Step 1: 輸入連線資訊",
+        "description": "輸入資料庫連線字串 (Host, Port, User, Password, Database Name)，並點擊「掃描資料庫」。"
+      },
+      {
+        "title": "Step 2: 掃描結果",
+        "description": "系統會列出所有資料表與欄位，讓您檢視資料結構。"
+      },
+      {
+        "title": "Step 3: 自動偵測",
+        "description": "點擊「自動偵測機敏欄位」，系統將自動標記建議遮罩的欄位 (如姓名、電話、地址)。"
+      },
+      {
+        "title": "Step 4: 準備執行",
+        "description": "確認配置無誤後，您可以將設定儲存為腳本，或點擊「前往執行遮罩」進入執行頁面。"
+      },
+      {
+        "title": "Step 5: 確認與執行",
+        "description": "系統會再次顯示目標資料庫 Host 與即將套用的遮罩規則，請務必再次確認以免誤改正式環境。"
+      },
+      {
+        "title": "Step 6: 執行結果",
+        "description": "執行完成後，系統會顯示每個資料表的處理狀態與筆數。"
+      }
+    ],
+    "features_list": [
+      {
+        "title": "自動偵測機敏欄位",
+        "description": "基於欄位名稱智能識別需要遮罩的資料，省去人工逐一檢查的時間。"
+      },
+      {
+        "title": "真實感假資料",
+        "description": "產生符合台灣本地化的假資料（姓名、電話、地址等），保持資料可用性。"
+      },
+      {
+        "title": "多資料庫支援",
+        "description": "完整支援 PostgreSQL、MySQL、MariaDB、SQLite 等主流資料庫系統。"
+      },
+      {
+        "title": "安全模式",
+        "description": "提供多重確認機制與安全模式，就地覆寫前需要確認，避免誤操作。"
+      }
+    ],
+    "quick_start_steps": [
+      {
+        "title": "掃描資料庫",
+        "description": "前往「掃描與配置」頁面，輸入來源資料庫的連線字串，點擊「掃描資料庫」。"
+      },
+      {
+        "title": "偵測機敏欄位",
+        "description": "掃描完成後，點擊「自動偵測機敏欄位」。系統會根據欄位名稱自動建議合適的遮罩類型。"
+      },
+      {
+        "title": "調整配置",
+        "description": "檢視自動偵測的結果，您可以手動勾選或取消欄位，並更改遮罩類型。也可以將當前配置儲存為「腳本」供日後重複使用。"
+      },
+      {
+        "title": "執行遮罩",
+        "description": "確認無誤後，點擊「前往執行遮罩」，系統將直接複寫來源資料庫進行遮罩作業。"
+      }
+    ],
+    "mask_table": {
+      "type": "遮罩類型",
+      "desc": "說明",
+      "example": "範例輸出"
+    },
+    "mask_types": {
+      "chinese_name": "中文姓名",
+      "english_name": "英文姓名",
+      "tw_phone": "台灣手機號碼",
+      "tw_address": "台灣地址",
+      "email": "電子郵件",
+      "tw_id": "台灣身分證字號",
+      "credit_card": "信用卡號",
+      "date": "日期範圍",
+      "hash": "SHA256 雜湊",
+      "null": "清空為 NULL"
+    }
+  },
+  "dashboard": {
+    "hero": {
+      "title": "DB-Mask 資料庫遮罩系統",
+      "subtitle": "保護敏感資料，確保開發測試安全"
+    },
+    "features": {
+      "scan": {
+        "title": "自動掃描",
+        "desc": "智能識別資料庫中的敏感個資欄位"
+      },
+      "rules": {
+        "title": "多種遮罩規則",
+        "desc": "提供姓名、電話、地址等符合台灣本地化的遮罩規則"
+      },
+      "db_support": {
+        "title": "多資料庫支援",
+        "desc": "支援 PostgreSQL, MySQL, SQLite 等主流資料庫"
+      }
+    },
+    "cta": {
+      "start": "立即開始使用",
+      "docs": "查看使用說明"
+    }
+  },
+  "scan": {
+    "title": "掃描與配置資料庫",
+    "steps_alert": {
+      "message": "操作流程",
+      "description": "1️⃣ 輸入連線資訊 → 2️⃣ 掃描資料庫 → 3️⃣ (可選) 自動偵測機敏欄位 → 4️⃣ 手動調整 → 5️⃣ 執行遮罩"
+    },
+    "preset_placeholder": "💾 選擇預設腳本...",
+    "preset_none": "不使用預設",
+    "connection": {
+      "title": "資料庫連線資訊",
+      "type_label": "Database Type",
+      "file_label": "Database File",
+      "file_help": "請上傳 SQLite 資料庫檔案 (最大 250MB)",
+      "upload_btn": "上傳檔案",
+      "reupload_btn": "重新上傳",
+      "uploaded": "已上傳",
+      "host_label": "Host",
+      "port_label": "Port",
+      "user_label": "DB User",
+      "password_label": "DB Password",
+      "db_name_label": "Database Name",
+      "scan_btn": "掃描資料庫"
+    },
+    "toolbar": {
+      "detect_btn": "自動偵測機敏欄位",
+      "select_all": "全選",
+      "deselect_all": "全不選",
+      "batch_set": "批次設定遮罩類型",
+      "search_placeholder": "搜尋欄位名稱",
+      "filter_table": "篩選資料表",
+      "filter_schema": "篩選 Schema",
+      "filter_type": "篩選資料類型",
+      "filter_status": "篩選勾選狀態",
+      "status_all": "全部狀態",
+      "status_selected": "已勾選",
+      "status_unselected": "未勾選",
+      "import_btn": "匯入配置",
+      "export_btn": "匯出配置"
+    },
+    "table": {
+      "table": "資料表",
+      "column": "欄位名稱",
+      "data_type": "資料類型",
+      "mask_type": "遮罩類型",
+      "status": "狀態",
+      "select_mask_placeholder": "選擇遮罩類型",
+      "no_mask": "不遮罩",
+      "status_detected": "已偵測",
+      "status_manual": "手動設定",
+      "status_unset": "未設定"
+    },
+    "actions": {
+      "execute_btn": "前往執行遮罩",
+      "save_private_btn": "儲存為私人腳本",
+      "load_private_btn": "載入私人腳本",
+      "save_shared_btn": "儲存為共用腳本"
+    },
+    "modals": {
+      "save_shared_title": "儲存為共用腳本",
+      "system_name": "系統名稱",
+      "scenario_name": "情境名稱",
+      "save": "儲存",
+      "cancel": "取消"
+    },
+    "messages": {
+      "file_size_error": "檔案大小不能超過 250MB!",
+      "invalid_sqlite": "非有效的 SQLite 資料庫檔案!",
+      "upload_success": "上傳成功",
+      "upload_fail": "上傳失敗",
+      "scan_success": "掃描完成，共 {count} 個欄位",
+      "apply_pending": "已自動套用之前載入的配置",
+      "apply_shared": "已自動套用共用腳本的遮罩規則",
+      "scan_fail": "掃描失敗，請檢查連線資訊",
+      "detect_warning": "請先掃描資料庫",
+      "detect_success": "偵測完成，建議遮罩 {count} 個欄位",
+      "detect_fail": "偵測失敗",
+      "batch_success": "已批次設定 {count} 個欄位",
+      "config_format_error": "配置檔格式錯誤：缺少 rules 陣列",
+      "load_config_success": "已載入配置（{count} 條規則），請先掃描資料庫",
+      "apply_config_success": "已套用 {count} 條規則",
+      "apply_partial_warning": "已套用 {applied}/{total} 條規則（部分欄位不存在）",
+      "export_success": "配置已匯出",
+      "save_private_success": "私人腳本已儲存",
+      "no_private_script": "沒有找到私人腳本",
+      "private_script_error": "私人腳本格式錯誤",
+      "load_private_success": "已載入 {count} 條私人腳本規則",
+      "load_private_fail": "載入私人腳本失敗",
+      "select_warning": "請至少選擇一個欄位並設定遮罩類型",
+      "load_shared_success": "已載入共用腳本: {system} - {scenario}",
+      "save_shared_warning": "請輸入系統名稱與情境名稱",
+      "save_shared_success": "共用腳本已儲存",
+      "save_shared_fail": "儲存共用腳本失敗",
+      "load_shared_fail": "載入共用腳本失敗",
+      "shared_loaded_pending": "共用腳本已載入，掃描後將自動套用規則"
+    },
+    "mask_types": {
+      "chinese_name": "中文姓名",
+      "english_name": "英文姓名",
+      "tw_phone": "台灣手機號碼",
+      "tw_address": "台灣地址",
+      "email": "電子郵件",
+      "tw_id": "台灣身分證字號",
+      "credit_card": "信用卡號",
+      "date": "日期範圍",
+      "hash": "SHA256 雜湊",
+      "null": "清空為 NULL"
+    }
+  }
+}
