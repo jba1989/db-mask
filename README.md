@@ -1,5 +1,7 @@
 # DB-Mask 資料庫遮罩系統
 
+**DB-Mask** is a high-performance system for securing sensitive production data in non-production environments. It features intelligent detection, realistic anonymization (Taiwan names/IDs), and multi-database support (MySQL, PostgreSQL, SQLite). Streamline your CI/CD workflows with its robust CLI and modern web interface.
+
 一個強大的資料庫遮罩工具，用於保護生產環境中的機敏資料，讓測試環境可以安全使用遮罩後的資料。
 
 ## ✨ 特色
@@ -154,11 +156,33 @@ echo "✓ 測試資料庫已更新遮罩資料"
 
 ## 🛠️ 開發
 
-### 執行測試
+### 執行測試與編譯
+
+> [!IMPORTANT]
+> 測試時需要進行編譯以確保程式碼正確性。
+
+#### Backend
 
 ```bash
 cd backend
+# 編譯
+cargo build
+# 測試
 cargo test
+```
+
+#### Frontend
+
+```bash
+cd frontend
+# 安裝依賴
+npm install
+
+# 進行開發
+npm run dev
+
+# 編譯檢查
+npm run build
 ```
 
 ### 查看詳細輸出
@@ -312,7 +336,7 @@ curl -X POST http://localhost:3000/api/mask \
 
 **下一步計畫**:
 - [x] API 服務 (Rust + axum)
-- [ ] Vue3 前端介面
+- [x] Vue3 前端介面
 - [ ] Docker 容器化
 - [ ] MySQL/SQLite 完整支援測試
 

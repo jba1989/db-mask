@@ -14,22 +14,21 @@
     />
 
     <a-space direction="vertical" style="width: 100%; margin-bottom: 24px;" size="large">
-      <!-- 預設腳本選擇 -->
-      <div class="mb-6 flex justify-between items-center bg-gray-50 p-4 rounded border">
-        <div class="flex-1 mr-4">
-          <a-select
-            v-model:value="selectedPresetId"
-            style="width: 100%"
-            :placeholder="$t('scan.preset_placeholder')"
-            @change="handleLoadPreset"
-            allow-clear
-          >
-            <a-select-option value="">{{ $t('scan.preset_none') }}</a-select-option>
-            <a-select-option v-for="preset in presets" :key="preset.id" :value="preset.id">
-              {{ preset.system_name }} - {{ preset.scenario_name }}
-            </a-select-option>
-          </a-select>
-        </div>
+      <!-- 預設配置選擇 - 精緻設計 -->
+      <div class="preset-selector">
+        <label class="preset-label">{{ $t('scan.preset_label') }}</label>
+        <a-select
+          v-model:value="selectedPresetId"
+          class="preset-select"
+          :placeholder="$t('scan.preset_placeholder')"
+          @change="handleLoadPreset"
+          allow-clear
+        >
+          <a-select-option value="">{{ $t('scan.preset_none') }}</a-select-option>
+          <a-select-option v-for="preset in presets" :key="preset.id" :value="preset.id">
+            {{ preset.system_name }} - {{ preset.scenario_name }}
+          </a-select-option>
+        </a-select>
       </div>
 
       <!-- 連線資訊表單 -->
@@ -104,109 +103,117 @@
       <div v-if="columns.length > 0">
         <a-divider />
 
-        <!-- 工具列 -->
-        <div class="mb-4 flex flex-wrap gap-2 items-center">
-          <!-- 自動偵測 -->
-          <a-button @click="handleDetect" :loading="detecting">
-            <template #icon><BulbOutlined /></template>
-            {{ $t('scan.toolbar.detect_btn') }}
-          </a-button>
-
-          <a-divider type="vertical" />
-
-          <!-- 全選/全不選 -->
-          <a-button size="small" @click="handleSelectAll">{{ $t('scan.toolbar.select_all') }}</a-button>
-          <a-button size="small" @click="handleDeselectAll">{{ $t('scan.toolbar.deselect_all') }}</a-button>
-
-          <a-divider type="vertical" />
-
-          <!-- 批次設定 -->
-          <a-dropdown>
-            <template #overlay>
-              <a-menu @click="handleBatchMaskType">
-                <a-menu-item v-for="type in maskTypes" :key="type.type">
-                  {{ $t(`scan.mask_types.${type.type}`) }}
-                </a-menu-item>
-              </a-menu>
-            </template>
-            <a-button>
-              {{ $t('scan.toolbar.batch_set') }} <DownOutlined />
+        <!-- 篩選工具列 - 精緻極簡設計 -->
+        <div class="filter-toolbar">
+          <!-- 第一層: 主要操作區 -->
+          <div class="toolbar-section toolbar-actions">
+            <a-button type="primary" @click="handleDetect" :loading="detecting" class="toolbar-btn">
+              <template #icon><BulbOutlined /></template>
+              {{ $t('scan.toolbar.detect_btn') }}
             </a-button>
-          </a-dropdown>
 
-          <div class="flex-grow"></div>
+            <a-button @click="handleSelectAll" class="toolbar-btn">{{ $t('scan.toolbar.select_all') }}</a-button>
+            <a-button @click="handleDeselectAll" class="toolbar-btn">{{ $t('scan.toolbar.deselect_all') }}</a-button>
 
-          <!-- 搜尋與篩選 -->
-          <a-input-search
-            v-model:value="searchText"
-            :placeholder="$t('scan.toolbar.search_placeholder')"
-            style="width: 200px"
-          />
-          <!-- 篩選資料表 -->
-          <a-select
-            v-model:value="filterTable"
-            mode="multiple"
-            style="min-width: 200px; max-width: 400px;"
-            :placeholder="$t('scan.toolbar.filter_table')"
-            allow-clear
-            :max-tag-count="1"
-          >
-            <a-select-option v-for="table in uniqueTables" :key="table" :value="table">
-              {{ table }}
-            </a-select-option>
-          </a-select>
+            <a-dropdown>
+              <template #overlay>
+                <a-menu @click="handleBatchMaskType">
+                  <a-menu-item v-for="type in maskTypes" :key="type.type">
+                    {{ $t(`scan.mask_types.${type.type}`) }}
+                  </a-menu-item>
+                </a-menu>
+              </template>
+              <a-button class="toolbar-btn">
+                {{ $t('scan.toolbar.batch_set') }} <DownOutlined />
+              </a-button>
+            </a-dropdown>
+          </div>
 
-          <!-- 篩選 Schema (僅 PostgreSQL) -->
-          <a-select
-            v-if="dbType === 'postgresql'"
-            v-model:value="filterSchema"
-            style="width: 150px"
-            :placeholder="$t('scan.toolbar.filter_schema')"
-            allow-clear
-          >
-            <a-select-option value="">{{ $t('scan.toolbar.status_all') }}</a-select-option>
-            <a-select-option v-for="sc in uniqueSchemas" :key="sc" :value="sc">{{ sc }}</a-select-option>
-          </a-select>
+          <!-- 第二層: 篩選控制區 -->
+          <div class="toolbar-section toolbar-filters">
+            <div class="filter-group">
+              <label class="filter-label">{{ $t('scan.toolbar.search_label') }}</label>
+              <a-input-search
+                v-model:value="searchText"
+                :placeholder="$t('scan.toolbar.search_placeholder')"
+                class="toolbar-input"
+              />
+            </div>
 
-          <!-- 篩選資料類型 -->
-          <a-select
-            v-model:value="filterDataType"
-            style="width: 150px"
-            :placeholder="$t('scan.toolbar.filter_type')"
-            allow-clear
-          >
-            <a-select-option value="">{{ $t('scan.toolbar.status_all') }}</a-select-option>
-            <a-select-option v-for="dt in uniqueDataTypes" :key="dt" :value="dt">{{ dt }}</a-select-option>
-          </a-select>
+            <div class="filter-group">
+              <label class="filter-label">{{ $t('scan.toolbar.filter_table_label') }}</label>
+              <a-select
+                v-model:value="filterTable"
+                mode="multiple"
+                class="toolbar-select"
+                :placeholder="$t('scan.toolbar.filter_table')"
+                allow-clear
+                :max-tag-count="1"
+              >
+                <a-select-option v-for="table in uniqueTables" :key="table" :value="table">
+                  {{ table }}
+                </a-select-option>
+              </a-select>
+            </div>
 
-          <!-- 篩選勾選狀態 -->
-          <a-select
-            v-model:value="filterSelection"
-            style="width: 150px"
-            :placeholder="$t('scan.toolbar.filter_status')"
-          >
-            <a-select-option value="all">{{ $t('scan.toolbar.status_all') }}</a-select-option>
-            <a-select-option value="selected">{{ $t('scan.toolbar.status_selected') }}</a-select-option>
-            <a-select-option value="unselected">{{ $t('scan.toolbar.status_unselected') }}</a-select-option>
-          </a-select>
+            <div class="filter-group" v-if="dbType === 'postgresql'">
+              <label class="filter-label">{{ $t('scan.toolbar.filter_schema_label') }}</label>
+              <a-select
+                v-model:value="filterSchema"
+                class="toolbar-select-small"
+                :placeholder="$t('scan.toolbar.filter_schema')"
+                allow-clear
+              >
+                <a-select-option value="">{{ $t('scan.toolbar.status_all') }}</a-select-option>
+                <a-select-option v-for="sc in uniqueSchemas" :key="sc" :value="sc">{{ sc }}</a-select-option>
+              </a-select>
+            </div>
 
-          <a-divider type="vertical" />
+            <div class="filter-group">
+              <label class="filter-label">{{ $t('scan.toolbar.filter_type_label') }}</label>
+              <a-select
+                v-model:value="filterDataType"
+                class="toolbar-select-small"
+                :placeholder="$t('scan.toolbar.filter_type')"
+                allow-clear
+              >
+                <a-select-option value="">{{ $t('scan.toolbar.status_all') }}</a-select-option>
+                <a-select-option v-for="dt in uniqueDataTypes" :key="dt" :value="dt">{{ dt }}</a-select-option>
+              </a-select>
+            </div>
 
-          <a-button @click="handleImportConfig">
-            <template #icon><UploadOutlined /></template>
-            {{ $t('scan.toolbar.import_btn') }}
-          </a-button>
-          <a-button @click="handleExportConfig">
-            <template #icon><DownloadOutlined /></template>
-            {{ $t('scan.toolbar.export_btn') }}
-          </a-button>
-           <input
-            ref="fileInput"
-            type="file"
-            accept=".json"
-            style="display: none;"
-            @change="handleFileImport"
-          />
+            <div class="filter-group">
+              <label class="filter-label">{{ $t('scan.toolbar.filter_status_label') }}</label>
+              <a-select
+                v-model:value="filterSelection"
+                class="toolbar-select-small"
+                :placeholder="$t('scan.toolbar.filter_status')"
+              >
+                <a-select-option value="all">{{ $t('scan.toolbar.status_all') }}</a-select-option>
+                <a-select-option value="selected">{{ $t('scan.toolbar.status_selected') }}</a-select-option>
+                <a-select-option value="unselected">{{ $t('scan.toolbar.status_unselected') }}</a-select-option>
+              </a-select>
+            </div>
+          </div>
+
+          <!-- 第三層: 配置管理區 -->
+          <div class="toolbar-section toolbar-config">
+            <a-button @click="handleImportConfig" class="toolbar-btn">
+              <template #icon><UploadOutlined /></template>
+              {{ $t('scan.toolbar.import_btn') }}
+            </a-button>
+            <a-button @click="handleExportConfig" class="toolbar-btn">
+              <template #icon><DownloadOutlined /></template>
+              {{ $t('scan.toolbar.export_btn') }}
+            </a-button>
+            <input
+              ref="fileInput"
+              type="file"
+              accept=".json"
+              style="display: none;"
+              @change="handleFileImport"
+            />
+          </div>
         </div>
 
         <!-- 表格 -->
@@ -241,41 +248,53 @@
           </template>
         </a-table>
 
-        <!-- 底部動作 -->
-        <div class="mt-4 flex justify-end gap-2">
-          <a-button @click="handleSaveConfig">
-            <template #icon><SaveOutlined /></template>
-            {{ $t('scan.actions.save_private_btn') }}
-          </a-button>
-          <a-button @click="handleLoadSavedConfig">
-            <template #icon><UploadOutlined /></template>
-            {{ $t('scan.actions.load_private_btn') }}
-          </a-button>
-          <a-button @click="showSavePresetModal">
-            <template #icon><SaveOutlined /></template>
-            {{ $t('scan.actions.save_shared_btn') }}
-          </a-button>
-          <a-button type="primary" @click="handleProceedToExecute" size="large" :disabled="selectedRowKeys.length === 0">
-            {{ $t('scan.actions.execute_btn') }} <PlayCircleOutlined />
-          </a-button>
+
+        <!-- 底部動作區 - 精緻設計 -->
+        <div class="bottom-actions">
+          <!-- 左側: 配置管理操作 -->
+          <div class="actions-left">
+            <a-button @click="handleSaveConfig" class="action-btn">
+              <template #icon><SaveOutlined /></template>
+              {{ $t('scan.actions.save_private_btn') }}
+            </a-button>
+            <a-button @click="handleLoadSavedConfig" class="action-btn">
+              <template #icon><UploadOutlined /></template>
+              {{ $t('scan.actions.load_private_btn') }}
+            </a-button>
+            <a-button @click="showSavePresetModal" class="action-btn">
+              <template #icon><SaveOutlined /></template>
+              {{ $t('scan.actions.save_shared_btn') }}
+            </a-button>
+          </div>
+
+          <!-- 右側: 主要執行操作 -->
+          <div class="actions-right">
+            <a-button
+              type="primary"
+              @click="handleProceedToExecute"
+              :disabled="selectedRowKeys.length === 0"
+              class="action-btn-primary"
+            >
+              {{ $t('scan.actions.execute_btn') }} <PlayCircleOutlined />
+            </a-button>
+          </div>
         </div>
       </div>
     </a-space>
 
-    <!-- 儲存共用腳本 Modal -->
     <a-modal
       v-model:open="savePresetModalVisible"
-      title="儲存為共用腳本"
+      :title="$t('scan.modals.save_shared_title')"
       @ok="handleSavePresetConfirm"
-      okText="儲存"
-      cancelText="取消"
+      :okText="$t('scan.modals.save')"
+      :cancelText="$t('scan.modals.cancel')"
     >
       <a-form layout="vertical">
-        <a-form-item label="系統名稱" required>
-          <a-input v-model:value="savePresetForm.systemName" placeholder="例如：系統A" />
+        <a-form-item :label="$t('scan.modals.system_name')" required>
+          <a-input v-model:value="savePresetForm.systemName" :placeholder="$t('scan.modals.system_name_placeholder')" />
         </a-form-item>
-        <a-form-item label="情境名稱" required>
-          <a-input v-model:value="savePresetForm.scenarioName" placeholder="例如：情境1" />
+        <a-form-item :label="$t('scan.modals.scenario_name')" required>
+          <a-input v-model:value="savePresetForm.scenarioName" :placeholder="$t('scan.modals.scenario_name_placeholder')" />
         </a-form-item>
       </a-form>
     </a-modal>
@@ -510,7 +529,7 @@ const handleSqliteUpload = async (file: File) => {
 
   } catch (e) {
       console.error("Failed to check magic number", e);
-      message.error('檔案讀取失敗');
+      message.error(t('scan.messages.file_read_fail'));
       return false;
   }
 
@@ -546,7 +565,7 @@ const loadMaskTypes = async () => {
   try {
     maskTypes.value = await api.getMaskTypes();
   } catch (error) {
-    message.error('載入遮罩類型失敗');
+    message.error(t('scan.messages.load_mask_types_fail'));
   }
 };
 
@@ -932,3 +951,248 @@ onBeforeRouteLeave(() => {
 });
 </script>
 
+<style scoped>
+/* 精緻極簡主義 - 篩選工具列樣式 */
+.filter-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin-bottom: 24px;
+  padding: 20px;
+  background: #fafafa;
+  border-radius: 8px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+/* 工具列區塊 */
+.toolbar-section {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+/* 主要操作區 - 視覺權重最高 */
+.toolbar-actions {
+  padding-bottom: 24px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+/* 篩選控制區 */
+.toolbar-filters {
+  padding-bottom: 24px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+/* 配置管理區 */
+.toolbar-config {
+  /* 最後一個區塊,不需要底部邊框 */
+}
+
+/* 篩選組 - 包含 label 和控制項 */
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 160px;
+}
+
+/* Label 樣式 - 優雅且清晰 */
+.filter-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.65);
+  line-height: 1.5;
+  margin: 0;
+  padding: 0;
+}
+
+/* 統一所有控制項高度為 40px */
+.toolbar-btn,
+.toolbar-input,
+.toolbar-select,
+.toolbar-select-small {
+  height: 40px !important;
+}
+
+/* 按鈕樣式 */
+.toolbar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: auto;
+  padding: 0 16px;
+}
+
+/* 輸入框樣式 */
+.toolbar-input {
+  width: 220px;
+}
+
+.toolbar-input :deep(.ant-input) {
+  height: 40px;
+}
+
+.toolbar-input :deep(.ant-input-search-button) {
+  height: 40px;
+}
+
+/* 下拉選單樣式 */
+.toolbar-select {
+  min-width: 200px;
+  max-width: 400px;
+}
+
+.toolbar-select-small {
+  width: 160px;
+}
+
+.toolbar-select :deep(.ant-select-selector),
+.toolbar-select-small :deep(.ant-select-selector) {
+  height: 40px !important;
+  display: flex;
+  align-items: center;
+}
+
+/* 響應式設計 - 小螢幕適配 */
+@media (max-width: 1200px) {
+  .filter-group {
+    min-width: 140px;
+  }
+
+  .toolbar-input {
+    width: 180px;
+  }
+
+  .toolbar-select {
+    min-width: 160px;
+  }
+
+  .toolbar-select-small {
+    width: 140px;
+  }
+}
+
+@media (max-width: 768px) {
+  .filter-toolbar {
+    padding: 16px;
+  }
+
+  .toolbar-section {
+    gap: 8px;
+  }
+
+  .filter-group {
+    width: 100%;
+    min-width: auto;
+  }
+
+  .toolbar-input,
+  .toolbar-select,
+  .toolbar-select-small {
+    width: 100%;
+    max-width: none;
+  }
+
+  .bottom-actions {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .actions-left,
+  .actions-right {
+    width: 100%;
+  }
+
+  .actions-left {
+    justify-content: flex-start;
+  }
+}
+
+/* 底部動作區域樣式 */
+.bottom-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 24px;
+  padding: 20px;
+  background: #fafafa;
+  border-radius: 8px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  gap: 16px;
+}
+
+.actions-left {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.actions-right {
+  display: flex;
+  gap: 12px;
+}
+
+/* 統一按鈕高度 */
+.action-btn {
+  height: 40px !important;
+  padding: 0 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 主要執行按鈕 - 更大更突出 */
+.action-btn-primary {
+  height: 48px !important;
+  padding: 0 32px;
+  font-size: 16px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(22, 119, 255, 0.2);
+  transition: all 0.3s ease;
+}
+
+.action-btn-primary:hover:not(:disabled) {
+  box-shadow: 0 4px 12px rgba(22, 119, 255, 0.3);
+  transform: translateY(-1px);
+}
+
+.action-btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* 預設配置選單樣式 */
+.preset-selector {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px;
+  background: #fafafa;
+  border-radius: 8px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  margin-bottom: 8px;
+}
+
+.preset-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.65);
+  line-height: 1.5;
+  margin: 0;
+  padding: 0;
+}
+
+.preset-select {
+  width: 100%;
+}
+
+.preset-select :deep(.ant-select-selector) {
+  height: 40px !important;
+  display: flex;
+  align-items: center;
+}
+</style>
